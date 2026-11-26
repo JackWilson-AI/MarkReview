@@ -1,0 +1,163 @@
+{
+  "name": "markreview",
+  "displayName": "MarkReview",
+  "description": "Visual double-click Markdown review & color-coded inline annotations for academic writing and multi-AI (Claude Code / Antigravity / Codex) co-signing. Zero-flicker KaTeX preview, Remote-SSH native.",
+  "version": "0.1.0",
+  "publisher": "kb502-lab",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/kb502-lab/MarkReview.git"
+  },
+  "license": "MIT",
+  "icon": "media/icon.png",
+  "keywords": [
+    "markdown",
+    "review",
+    "annotation",
+    "academic",
+    "latex",
+    "katex",
+    "ai",
+    "claude-code",
+    "antigravity",
+    "criticmarkup"
+  ],
+  "categories": [
+    "Other",
+    "Visualization",
+    "Formatters"
+  ],
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "extensionKind": [
+    "ui",
+    "workspace"
+  ],
+  "activationEvents": [
+    "onLanguage:markdown"
+  ],
+  "main": "./dist/extension.js",
+  "contributes": {
+    "commands": [
+      {
+        "command": "markreview.openPreviewToSide",
+        "title": "MarkReview: Open Review Preview to the Side",
+        "shortTitle": "MarkReview",
+        "icon": "$(comment-discussion)"
+      },
+      {
+        "command": "markreview.copyAiPrompt",
+        "title": "MarkReview: Copy Unresolved Annotations as AI Handoff Prompt"
+      },
+      {
+        "command": "markreview.exportCleanCopy",
+        "title": "MarkReview: Export Clean Copy (Strip All Annotations)"
+      }
+    ],
+    "menus": {
+      "editor/title": [
+        {
+          "command": "markreview.openPreviewToSide",
+          "when": "editorLangId == markdown",
+          "group": "navigation@2"
+        }
+      ],
+      "editor/context": [
+        {
+          "command": "markreview.openPreviewToSide",
+          "when": "editorLangId == markdown",
+          "group": "navigation@1"
+        },
+        {
+          "command": "markreview.copyAiPrompt",
+          "when": "editorLangId == markdown",
+          "group": "navigation@2"
+        },
+        {
+          "command": "markreview.exportCleanCopy",
+          "when": "editorLangId == markdown",
+          "group": "navigation@3"
+        }
+      ]
+    },
+    "keybindings": [
+      {
+        "command": "markreview.openPreviewToSide",
+        "key": "ctrl+alt+r",
+        "mac": "cmd+alt+r",
+        "when": "editorLangId == markdown"
+      }
+    ],
+    "configuration": {
+      "title": "MarkReview",
+      "properties": {
+        "markreview.syntax": {
+          "type": "string",
+          "enum": [
+            "span",
+            "blockquote",
+            "criticmarkup"
+          ],
+          "enumDescriptions": [
+            "Colored HTML <span> (100% compatible with Markdown Preview Enhanced & GitHub)",
+            "Pure Markdown blockquote (> **[Tag]**: text) with zero HTML tags",
+            "CriticMarkup ({>>Tag: text<<}) standard academic review syntax"
+          ],
+          "default": "span",
+          "description": "Syntax used when writing new annotations back to the Markdown source file."
+        },
+        "markreview.previewTheme": {
+          "type": "string",
+          "enum": [
+            "paper",
+            "vscode"
+          ],
+          "enumDescriptions": [
+            "Crisp academic white paper background (great for reading long manuscripts in dark VS Code)",
+            "Follow active VS Code theme colors"
+          ],
+          "default": "paper",
+          "description": "Default visual theme for the MarkReview preview pane."
+        },
+        "markreview.fontSize": {
+          "type": "number",
+          "default": 15.5,
+          "minimum": 12,
+          "maximum": 24,
+          "description": "Base font size (px) in the MarkReview preview pane."
+        },
+        "markreview.syncScroll": {
+          "type": "boolean",
+          "default": true,
+          "description": "Enable smooth bidirectional scroll synchronization between editor and MarkReview preview."
+        },
+        "markreview.autoSaveOnAnnotate": {
+          "type": "boolean",
+          "default": false,
+          "description": "Automatically save the Markdown file immediately after adding, editing, or removing an annotation."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "build": "node esbuild.mjs",
+    "watch": "node esbuild.mjs --watch",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test test/*.test.mjs",
+    "package": "npm run build && npx @vscode/vsce package --no-dependencies --allow-missing-repository"
+  },
+  "dependencies": {
+    "katex": "^0.16.21",
+    "markdown-it": "^14.1.0"
+  },
+  "devDependencies": {
+    "@types/katex": "^0.16.7",
+    "@types/markdown-it": "^14.1.2",
+    "@types/node": "^22.0.0",
+    "@types/vscode": "^1.85.0",
+    "@vscode/vsce": "^3.2.2",
+    "esbuild": "^0.25.0",
+    "typescript": "^5.7.3"
+  }
+}
