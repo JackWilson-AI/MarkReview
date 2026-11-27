@@ -5,6 +5,7 @@ src/**
 test/**
 node_modules/**
 dist/core/**
+lab_test_kit/**
 tsconfig.json
 esbuild.mjs
 *.vsix
