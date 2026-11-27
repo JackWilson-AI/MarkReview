@@ -1,55 +1,56 @@
 # MarkReview
 
-**面向学术写作与多 AI 双签协作的 VS Code 可视化 Markdown 批注审阅扩展**
+**面向全行业 Markdown 写作与多 AI 协同审阅的 VS Code 可视化批注扩展**
 
-> **双击右侧渲染段落 → 原位弹出彩色批注框 → `Ctrl+Enter` 自动写回左侧 `.md` 源码 → Claude Code / Antigravity / Codex 零耦合直读。**
+> **双击右侧渲染段落 → 原位弹出彩色批注框 → `Ctrl+Enter` 精准写回左侧 `.md` 源码 → Claude Code / Antigravity / Codex / Cursor 零耦合直读。**
 
 [简体中文](./README.md) · [English](./README.en.md)
 
 ---
 
-## 为什么做 MarkReview？
+## 适用人群与典型场景
 
-当我们在 VS Code 里使用 **多 AI 协作写论文 / 写技术文档**（例如 **人类总主编 + Claude Code + Antigravity 双签审稿**）时，经常遇到三个痛点：
-1. 在右侧预览读得正顺手，发现一段话有 AI 腔或公式疑问，必须切回左侧密密麻麻的原始 Markdown 找行号、手动敲 `<span style="color:...">`；
-2. 很多评论插件把批注藏在私有 `.json` 里，换一个 AI 工具就读不到；
-3. 论文里满屏 LaTeX 公式（`$R_s$`、`$\varepsilon$`、`$$...$$`），一旦用 CriticMarkup `{>>...<<}` 或笨重预览器，要么公式炸裂，要么在 Remote-SSH 远程服务器上卡顿闪屏。
+凡是高频使用 Markdown 写作、评审文档或进行人机协同开发的团队与个人，皆可开箱即用：
 
-**MarkReview** 用极简方式把这三件事一次解决：
-* **批注即源码（Source-as-Truth）**：所有批注直接写回 `.md` 原文件对应段落正下方，Git 可追踪，**Claude Code、Antigravity、Codex、Cursor 任意 AI 打开就能直接读懂**；
-* **60fps 块级增量渲染 + 离线 KaTeX 缓存**：纯本地 UI 层运行（`extensionKind: ["ui", "workspace"]`），内置离线 KaTeX 字体（无 CDN 依赖），修改一段只局部刷新 1 个 DOM 块（`< 5ms`），**Remote-SSH 连实验室 GPU 服务器照样丝滑不闪屏**；
-* **与 Markdown Preview Enhanced 零冲突共存**：默认兼容 MPE 彩色 `<span>` 批注格式，也支持一键切换纯 Markdown 引用块与 CriticMarkup。
+* **互联网大厂研发 / 算法团队**：技术方案 RFC、系统架构 Design Doc、PRD 需求评审、AI Agent 执行计划（`plan.md` / `spec.md`）的可视化评审与 AI 闭环修订；
+* **科研院所 / 工程机构**：技术论证报告、算法设计书与内网离线评审文档——**100% 纯本地离线运行、零云端上传、零外部 CDN、零遥测**，满足内网安全与保密合规要求；
+* **高校科研与学术写作**：顶刊论文主控稿（IEEE / Nature 等）、学位论文、Rebuttal 与 **多 AI 双签审稿**，内置离线 KaTeX 数学公式高速缓存；
+* **个人知识管理与内容创作**：技术博客、长文教程与协作笔记，批注直接留存在纯文本源码中，Git 可追溯、永不锁死在私有数据库里。
 
 ---
 
-## 核心功能
+## 核心特性
 
-| 功能 | 说明 |
+| 特性 | 说明 |
 | :--- | :--- |
-| **双击段落即批注** | 在右侧预览双击任意段落（或悬停点 `✎ 批注`），原地弹出批注框，`Ctrl+Enter` 写入左侧对应段落正下方，支持 VS Code 原生 `Ctrl+Z` 撤回 |
-| **4 档语义彩色标签** | 🔵 `[作者批注]`（疑问/提醒，不强改） · 🔴 `[必须修改]`（硬性指令） · 🟣 `[审稿人视角]`（挑刺/补证据） · 🟢 `[已双签确认]`（审定通过），支持 `Alt+1~4` 快捷键切换 |
-| **原地编辑 / 解决 / 删除** | 双击已有彩色批注直接修改或切标签，点「已确认」一键切换为绿色定稿态 |
-| **段落锚点原生识别** | 自动识别 `<!-- [S2.3-P2] -->` 等段落锚点，显示在段落旁并自动带入 AI 审稿 Prompt |
-| **一键复制「双签 Prompt」** | 自动汇总全文未处理批注（按必须修改 / 作者批注 / 审稿人视角分类 + 章节 + 锚点 + 行号 + 原文摘录），一键粘贴给 Claude Code / Antigravity |
-| **一键导出纯净稿** | 彻底剥离所有彩色批注，保留全部公式与锚点，生成 `*_clean.md`，防止批注标签漏进 IEEE LaTeX |
-| **3 种源码格式可选** | 默认彩色 `span`（兼容 MPE/GitHub）｜纯 Markdown 引用块 `> **[作者批注]**：`｜CriticMarkup `{>>...<<}` |
-| **论文白纸 / 深色切换** | 顶栏一键切换 ☀️ 论文白纸模式（深色 IDE 里也能舒服读长论文）与 🌙 跟随 VS Code 主题 |
+| **双击段落即批注** | 在右侧预览双击任意段落（或悬停点击 `✎ 批注`），原地弹出批注框，`Ctrl+Enter` 原子级写回左侧对应段落正下方，原生支持 `Ctrl+Z` 撤回 |
+| **60fps 增量渲染 + 离线 KaTeX** | 仅局部刷新变动的单个 DOM 块（`< 5ms`），内置离线 KaTeX 字体与公式缓存，长文档滚动与公式渲染丝滑不闪屏 |
+| **纯本地 UI 架构（Remote-SSH 友好）** | `extensionKind: ["ui", "workspace"]`，装在本地一次即可无缝服务所有 Remote-SSH 远程开发机/服务器 |
+| **4 档语义彩色标签 (`Alt+1~4`)** | 🔵 `[作者批注]`（疑问/权衡） · 🔴 `[必须修改]`（硬性指令） · 🟣 `[审稿人视角]`（挑刺/查漏） · 🟢 `[已双签确认]`（审定归档） |
+| **一键复制「双签 Prompt」** | 自动汇总全文未处理批注（按优先级分类 + 章节标题 + 段落锚点 `<!-- [S2.3-P2] -->` + 行号 + 原文摘录），直接粘贴发给任意 AI Agent |
+| **一键导出纯净稿** | 彻底剥离所有彩色批注，保留正文、公式与锚点，生成 `*_clean.md`，交付报告或转 LaTeX 绝不漏标签 |
+| **3 种源码语法一键切换** | 彩色 `span`（兼容 Markdown Preview Enhanced / GitHub）｜纯 Markdown 引用 `> **[标签]**：`｜CriticMarkup `{>>...<<}` |
+| **论文白纸 / 跟随深色切换** | 顶栏一键切换 ☀️ 白纸阅读模式与 🌙 跟随 VS Code 主题，与现有预览插件零冲突共存 |
 
 ---
 
 ## 快速安装与使用
 
-### 1. 直接安装 `.vsix`（推荐实验室同学测试）
-在 VS Code 中按 `Ctrl+Shift+P` → 运行 **`Extensions: Install from VSIX...`** → 选择 `markreview-0.1.0.vsix`（或在终端执行 `code --install-extension markreview-0.1.0.vsix`）。
+### 1. 安装 `.vsix`（10 秒完成，支持离线内网）
+在 VS Code 扩展面板点右上角 **`...` → 「从 VSIX 安装...」** 选择 `markreview-0.1.0.vsix`，或在终端运行：
+```bash
+code --install-extension markreview-0.1.0.vsix
+```
 
 ### 2. 打开审阅预览
-打开任意 `.md` 文件后，点击编辑器右上角的 **MarkReview 图标**（或按快捷键 **`Ctrl + Alt + R`** / macOS `Cmd + Alt + R`）。
+打开任意 `.md` 文件后，按快捷键 **`Ctrl + Alt + R`**（macOS `Cmd + Alt + R`）或点击编辑器右上角 **MarkReview** 图标即可在右侧开启审阅面板。
 
-### 3. 日常审稿流
-1. 在右侧 **MarkReview** 舒适阅读排版与公式；
-2. 看到要批注的段落 → **双击该段落** → 用 `Alt+1~4` 选标签 → 敲完按 **`Ctrl+Enter`**；
-3. 通读整节后 → 点顶栏 **「📋 双签 Prompt」** → 粘贴发给 Claude Code 或 Antigravity 逐条修改；
-4. 定稿转 LaTeX 前 → 点顶栏 **「🧹 导出纯净稿」** 一键剥离全部批注。
+---
+
+## 开源精神、安全保密与版权声明
+
+* **纯本地零外传**：本插件不包含任何云端接口调用与行为遥测，所有解析、公式渲染与文件编辑均在本地执行，适合企业内网与科研院所离线环境使用（向外部 AI 模型发送剪贴板 Prompt 时，请自觉遵守本单位数据脱敏与保密规定）。
+* **开源协议与尊重原创**：本项目采用 **[MIT License](./LICENSE)** 开源发布。欢迎提交 Issue / PR 共同打磨；二次开发、团队定制或再分发时请保留原作者署名与版权声明，尊重原创劳动成果。
 
 ---
 
@@ -57,11 +58,8 @@
 
 ```bash
 npm install
+npm run typecheck  # TypeScript 严格类型检查
 npm run build      # esbuild 打包扩展、Webview 与离线 KaTeX 资源
-npm test           # 运行 node:test 自动化单测
-npm run package    # 打包生成 .vsix 安装包
+npm test           # 运行 node:test 自动化单元测试
+npm run package    # 打包生成 .vsix 离线安装包
 ```
-
-## License
-
-[MIT](./LICENSE)

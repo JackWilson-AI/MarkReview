@@ -1,32 +1,31 @@
 # MarkReview
 
-**Visual double-click Markdown review & color-coded inline annotations in VS Code — built for academic writing and multi-AI (Claude Code / Antigravity / Codex) co-signing.**
+**Visual double-click Markdown review & color-coded inline annotations in VS Code — built for engineering RFCs, research institutes, academic writing, and multi-AI (Claude Code / Antigravity / Codex / Cursor) collaboration.**
 
 [简体中文](./README.md) · [English](./README.en.md)
 
 ---
 
-## Why MarkReview?
+## Who Is MarkReview For?
 
-When reviewing long AI-drafted manuscripts or specs in VS Code, jumping back and forth between preview and raw Markdown to hand-type inline comments breaks reading flow — while storing comments in proprietary sidecar JSON files breaks multi-agent portability.
+Anyone who reviews, refines, or co-writes Markdown documents — with humans or AI agents:
 
-**MarkReview** bridges Word-like visual review with plain-text Markdown durability:
-* **Double-click any rendered paragraph** → type a color-coded annotation → press `Ctrl+Enter` to write it directly below that exact paragraph in the `.md` source (`Ctrl+Z` undoable via native `WorkspaceEdit`).
-* **Source-as-Truth for Multi-AI Workflows**: Every annotation lives cleanly inside the Markdown file itself, so **Claude Code, Antigravity, Codex, Cursor**, and Git can all read and track them with zero lock-in.
-* **60fps Block-Level Incremental Patching + Offline KaTeX Cache**: Runs in the local UI extension host (`extensionKind: ["ui", "workspace"]`), memoizes repeated LaTeX formulas, and patches only changed DOM blocks (`< 5ms`) — silky smooth even over **Remote-SSH**.
-* **One-Click AI Handoff & Clean Export**: Copy all unresolved annotations (grouped by priority with section headings, `<!-- [S2.3-P2] -->` anchors, line numbers, and paragraph excerpts) as a structured prompt, or strip every annotation into a clean `*_clean.md` before LaTeX conversion.
+* **Software & AI Engineering Teams**: Visually annotate RFCs, design docs, PRDs, and AI agent plans (`plan.md` / `spec.md`) right inside VS Code and hand structured feedback directly to Claude Code, Antigravity, Codex, or Cursor.
+* **Research Institutes & Air-Gapped Environments**: **100% local & offline** — bundles KaTeX fonts locally with **zero external CDN calls, zero cloud uploads, and zero telemetry**, meeting strict enterprise and research security standards.
+* **Academic Authors & Labs**: Read long LaTeX-heavy manuscripts in crisp white-paper mode, double-click paragraphs to drop color-coded notes, track `<!-- [S2.3-P2] -->` anchors, and export clean stripped copies before LaTeX conversion.
+* **Markdown Power Users**: Source-as-truth annotations stay inside your `.md` file and Git history with zero proprietary lock-in.
 
-## Annotation Tags & Output Formats
+## Key Features
 
-* **4 Semantic Presets (`Alt+1` – `Alt+4`)**:
-  * 🔵 Author Note (question / guidance)
-  * 🔴 Must Fix (hard edit directive)
-  * 🟣 Reviewer Critique (adversarial review check)
-  * 🟢 Co-Signed (resolved / approved)
-* **3 Switchable Source Formats**:
-  * Colored HTML `<span>` (compatible with Markdown Preview Enhanced & GitHub)
-  * Pure Markdown blockquote (`> **[Tag]**: ...`)
-  * CriticMarkup (`{>>Tag: ...<<}`)
+* **Double-Click Any Paragraph to Annotate**: Opens a sleek inline composer (`Alt+1`–`Alt+4` for 🔵 Note / 🔴 Must Fix / 🟣 Reviewer Critique / 🟢 Approved), writes cleanly back via native `WorkspaceEdit` (`Ctrl+Z` undoable).
+* **60fps Block-Level Incremental Patching + Memoized Offline KaTeX**: Only changed DOM blocks repaint (`< 5ms`), running in the local UI host (`extensionKind: ["ui", "workspace"]`) for lag-free **Remote-SSH** workflows.
+* **One-Click AI Handoff Prompt & Clean Export**: Copy all unresolved annotations grouped by priority (with headings, anchors, line numbers, and excerpts), or export a stripped `*_clean.md` copy in one click.
+* **3 Switchable Source Syntaxes**: Colored HTML `<span>` (MPE & GitHub compatible), pure Markdown blockquote (`> **[Tag]**: ...`), or CriticMarkup (`{>>...<<}`).
+
+## Open-Source Spirit, Privacy & Attribution
+
+* **Privacy-First & Offline-Safe**: MarkReview performs zero network calls or telemetry; your documents never leave your machine or intranet. When pasting generated review prompts into external LLMs, please follow your organization's confidentiality and data-sanitization policies.
+* **Respecting Original Work**: Released under the **[MIT License](./LICENSE)**. Issues, feedback, and pull requests are warmly welcome — please preserve copyright and attribution notices when forking or redistributing.
 
 ## Build & Test
 
@@ -37,7 +36,3 @@ npm run build
 npm test
 npm run package
 ```
-
-## License
-
-[MIT](./LICENSE)
