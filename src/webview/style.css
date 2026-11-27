@@ -76,13 +76,14 @@ body {
 .mr-toolbar {
   flex: 0 0 auto;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
-  padding: 7px 14px;
+  gap: 6px 8px;
+  padding: 6px 12px;
   background: var(--mr-toolbar-bg);
   border-bottom: 1px solid var(--mr-border);
-  font-size: 12.5px;
+  font-size: 12px;
   user-select: none;
   z-index: 20;
 }
@@ -90,8 +91,9 @@ body {
 .mr-toolbar-left,
 .mr-toolbar-right {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   min-width: 0;
 }
 
@@ -107,7 +109,7 @@ body {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  max-width: 170px;
+  max-width: 130px;
 }
 
 .mr-dropdown-wrap {
