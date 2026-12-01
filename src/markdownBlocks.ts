@@ -7,7 +7,18 @@ import {
   extractAnchorFromLine,
   extractAnnotations,
 } from "./annotationCodec";
-import { ParsedAnnotation, RenderedBlock, TAG_MAP, VERIFY_STATUS_META } from "./types";
+import {
+  getTagLabel,
+  getUiStrings,
+  getVerifyStatusLabel,
+} from "./i18n";
+import {
+  ParsedAnnotation,
+  RenderedBlock,
+  ResolvedLocale,
+  TAG_MAP,
+  VERIFY_STATUS_META,
+} from "./types";
 
 // Bounded KaTeX memoization cache for 60fps re-renders on formula-heavy academic manuscripts
 const KATEX_CACHE_MAX = 2500;
@@ -247,8 +258,12 @@ function createMarkdownRenderer(): MarkdownIt {
 
 const mdEngine = createMarkdownRenderer();
 
-function renderAnnotationCardHtml(ann: ParsedAnnotation): string {
+function renderAnnotationCardHtml(
+  ann: ParsedAnnotation,
+  locale: ResolvedLocale
+): string {
   const preset = TAG_MAP[ann.tag] ?? TAG_MAP.note;
+  const ui = getUiStrings(locale);
   // Render inline Markdown + KaTeX inside the annotation body so math like $R_s$ looks crisp!
   const bodyHtml = mdEngine
     .renderInline(ann.text.replace(/\n/g, "  \n"))
@@ -258,47 +273,55 @@ function renderAnnotationCardHtml(ann: ParsedAnnotation): string {
   const verifyStatus = ann.tag === "verify" ? ann.verifyStatus ?? "pending" : undefined;
   const verifyStatusClass = verifyStatus ? ` mr-verify-${verifyStatus}` : "";
   const anchorPill = ann.anchor
-    ? `<span class="mr-ann-anchor" title="段落锚点">${escapeHtml(ann.anchor)}</span>`
+    ? `<span class="mr-ann-anchor" title="${escapeHtml(ui.cardAnchorTitle)}">${escapeHtml(ann.anchor)}</span>`
     : "";
+
+  const displayLabel =
+    ann.tag === "verify" ||
+    ann.label === preset.label ||
+    ann.label.toLowerCase() === preset.enLabel.toLowerCase()
+      ? getTagLabel(ann.tag, locale)
+      : ann.label;
 
   let verifyBadges = "";
   if (ann.tag === "verify") {
     const toolLabel = ann.verifyTool || "Auto";
     const statusKey = verifyStatus ?? "pending";
     const statusMeta = VERIFY_STATUS_META[statusKey];
+    const statusText = getVerifyStatusLabel(statusKey, locale);
     verifyBadges =
-      `<span class="mr-verify-tool" title="形式化验证工具">${escapeHtml(toolLabel)}</span>` +
-      `<span class="mr-verify-status mr-vs-${statusKey}" title="验证状态">${statusMeta.icon} ${escapeHtml(statusMeta.label)}</span>`;
+      `<span class="mr-verify-tool" title="${escapeHtml(ui.cardVerifyToolTitle)}">${escapeHtml(toolLabel)}</span>` +
+      `<span class="mr-verify-status mr-vs-${statusKey}" title="${escapeHtml(ui.cardVerifyStatusTitle)}">${statusMeta.icon} ${escapeHtml(statusText)}</span>`;
   }
 
   const toggleTitle =
     ann.tag === "verify"
       ? ann.resolved
-        ? "重置为待验证"
-        : "标记为已通过"
+        ? ui.cardVerifyReopenTitle
+        : ui.cardVerifyMarkPassedTitle
       : ann.resolved
-        ? "重新打开"
-        : "标记已双签确认";
+        ? ui.cardReopenTitle
+        : ui.cardApproveTitle;
   const toggleText =
     ann.tag === "verify"
       ? ann.resolved
-        ? "重验"
-        : "已通过"
+        ? ui.cardVerifyReopen
+        : ui.cardVerifyMarkPassed
       : ann.resolved
-        ? "重开"
-        : "已确认";
+        ? ui.cardReopen
+        : ui.cardApprove;
 
   return (
     `<div class="mr-ann-card mr-tag-${preset.id}${verifyStatusClass}${resolvedClass}" data-ann-id="${escapeHtml(ann.id)}" data-tag="${preset.id}">` +
     `<div class="mr-ann-header">` +
-    `<span class="mr-ann-badge">${preset.icon} ${escapeHtml(ann.label)}</span>` +
+    `<span class="mr-ann-badge">${preset.icon} ${escapeHtml(displayLabel)}</span>` +
     verifyBadges +
     anchorPill +
     `<span class="mr-ann-line">L${ann.lineStart + 1}</span>` +
     `<div class="mr-ann-actions">` +
-    `<button class="mr-act-btn" data-action="edit" title="编辑批注">编辑</button>` +
-    `<button class="mr-act-btn" data-action="toggle-resolve" title="${toggleTitle}">${toggleText}</button>` +
-    `<button class="mr-act-btn mr-act-danger" data-action="delete" title="删除批注">删除</button>` +
+    `<button class="mr-act-btn" data-action="edit" title="${escapeHtml(ui.cardEditTitle)}">${escapeHtml(ui.cardEdit)}</button>` +
+    `<button class="mr-act-btn" data-action="toggle-resolve" title="${escapeHtml(toggleTitle)}">${escapeHtml(toggleText)}</button>` +
+    `<button class="mr-act-btn mr-act-danger" data-action="delete" title="${escapeHtml(ui.cardDeleteTitle)}">${escapeHtml(ui.cardDelete)}</button>` +
     `</div>` +
     `</div>` +
     `<div class="mr-ann-body">${bodyHtml}</div>` +
@@ -404,7 +427,10 @@ function renderMarkdownSegment(
 /**
  * Render an entire Markdown document into incremental-diffable blocks + parsed annotations.
  */
-export function renderDocumentToBlocks(markdown: string): {
+export function renderDocumentToBlocks(
+  markdown: string,
+  locale: ResolvedLocale = "zh-CN"
+): {
   blocks: RenderedBlock[];
   annotations: ParsedAnnotation[];
   renderMs: number;
@@ -426,11 +452,11 @@ export function renderDocumentToBlocks(markdown: string): {
       pendingAnchor = seg.trailingAnchor;
     }
 
-    const cardHtml = renderAnnotationCardHtml(ann);
+    const cardHtml = renderAnnotationCardHtml(ann, locale);
     blocks.push({
       key: `ann-${ann.lineStart}`,
       hash: fnv1aHash(
-        `a|${ann.tag}|${ann.label}|${ann.verifyTool ?? ""}|${ann.verifyStatus ?? ""}|${ann.anchor ?? ""}|${cardHtml}`
+        `a|${locale}|${ann.tag}|${ann.label}|${ann.verifyTool ?? ""}|${ann.verifyStatus ?? ""}|${ann.anchor ?? ""}|${cardHtml}`
       ),
       kind: "annotation",
       lineStart: ann.lineStart,

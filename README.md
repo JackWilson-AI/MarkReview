@@ -4,131 +4,127 @@
 
 # MarkReview
 
-**面向全行业 Markdown 写作、多 AI 协同审阅与公式形式化验证的 VS Code 可视化扩展**
+**Visual double-click Markdown review, color-coded inline annotations, and formal math verification (`SymPy` / `Z3` / `Lean 4`) in VS Code — 100% offline, Remote-SSH native, bilingual (EN / 简体中文), built for multi-AI collaboration.**
 
-[![Version](https://img.shields.io/badge/version-v0.2.0-0f766e?style=flat-square)](https://github.com/xd11012202/MarkReview/releases)
+[![Version](https://img.shields.io/badge/version-v0.2.1-0f766e?style=flat-square)](https://github.com/xd11012202/MarkReview/releases)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue?style=flat-square)](./LICENSE)
 [![VS Code](https://img.shields.io/badge/VS%20Code-%3E%3D1.85-007acc?style=flat-square&logo=visualstudiocode)](https://code.visualstudio.com/)
-[![100% Offline](https://img.shields.io/badge/privacy-100%25%20local%20%26%20offline-15803d?style=flat-square)](#开源精神安全保密与版权声明)
-[![Remote-SSH](https://img.shields.io/badge/Remote--SSH-native-7c3aed?style=flat-square)](#核心特性)
+[![100% Offline](https://img.shields.io/badge/privacy-100%25%20local%20%26%20offline-15803d?style=flat-square)](#open-source-spirit-privacy--attribution)
+[![Bilingual](https://img.shields.io/badge/i18n-English%20%7C%20%E7%AE%80%E4%BD%93%E4%B8%AD%E6%96%87-2563eb?style=flat-square)](#key-features)
+[![Remote-SSH](https://img.shields.io/badge/Remote--SSH-native-7c3aed?style=flat-square)](#key-features)
 [![GitHub Stars](https://img.shields.io/github/stars/xd11012202/MarkReview?style=flat-square&color=eab308)](https://github.com/xd11012202/MarkReview/stargazers)
 
-**简体中文** · [English](./README.en.md) · [更新日志](./CHANGELOG.md) · [贡献指南](./CONTRIBUTING.md) · [配套验算 Skill](./skills/markreview-verify/SKILL.md)
+**English** · [简体中文](./README.zh-CN.md) · [Changelog](./CHANGELOG.md) · [Contributing](./CONTRIBUTING.md) · [Verification Skill](./skills/markreview-verify/SKILL.md)
 
 </div>
 
 ---
 
-> **双击右侧渲染段落 → 原位弹出彩色批注 / 验算框 → `Ctrl+Enter` 精准写回左侧 `.md` 源码 → Claude Code / Antigravity / Cursor / Codex 调本地终端实测并回写验证证据。**
+> **Double-click any rendered paragraph → Drop color-coded annotations or formal math checks → Atomic write-back to `.md` (`Ctrl+Z` undoable) → Hand off directly to Claude Code / Antigravity / Cursor / Codex.**
 
 <div align="center">
-  <img src="./media/demo.gif" alt="MarkReview v0.2.0 Demo" width="96%" />
+  <img src="./media/demo.gif" alt="MarkReview Demo" width="96%" />
 </div>
 
 ---
 
-## 为什么做 MarkReview？（适用人群与典型场景）
+## Who Is MarkReview For?
 
-凡是日常在 VS Code 中撰写/审改 Markdown 文档并结合 AI Agent 协作的团队与个人，皆可开箱即用：
+Anyone who writes, reviews, verifies, or co-authors Markdown documents in VS Code — with humans or terminal AI agents:
 
-| 适用人群 | 典型文档类型 | MarkReview 解决的核心痛点 |
+| Audience | Typical Documents | How MarkReview Helps |
 | :--- | :--- | :--- |
-| **互联网大厂研发 / 算法团队** | 技术方案 RFC、架构 Design Doc、PRD 需求评审、AI 执行计划（`plan.md` / `spec.md`） | 双击段落直接打 🔴 必改 / 🔵 权衡意见，公式推导一键发起 `🔬 SymPy+NumPy` 验算，批注随 Git 走，一键生成结构化 Prompt 交给终端 AI 闭环修订 |
-| **科研院所 / 工程与涉密机构** | 技术论证报告、算法设计书、系统评审稿、内网离线文档 | **100% 纯本地离线运行、零外部 CDN、零云端上传、零遥测**，断网内网环境下 KaTeX 公式与审阅批注照常丝滑运行，确保数据不出本机/内网 |
-| **高校科研与学术写作** | 顶刊论文主控稿（IEEE / Nature 等）、学位论文、Rebuttal、**多 AI 双签审稿** | 论文白纸阅读模式 + 离线 KaTeX 缓存 + `🔬 形式化验证`（`SymPy` / `Z3` / `Lean 4`）告别 AI 口算幻觉，定稿前一键导出无批注纯净稿 |
-| **个人知识管理与内容创作** | 技术博客、教程长文、协作笔记 | 批注与验算证据直接留在纯文本 `.md` 中（Source-as-Truth），不绑定任何私有数据库或单一 AI 厂商，永不锁死 |
+| **Software & AI Engineering Teams** | Technical RFCs, Architecture Design Docs, PRDs, AI Agent Plans (`plan.md` / `spec.md`) | Double-click paragraphs to drop 🔴 Must Fix / 🔵 Author Notes, verify algorithmic formulas with `🔬 SymPy+NumPy`, keep annotations in Git, and copy structured prompts directly to Claude Code / Cursor / Antigravity / Codex |
+| **Research Institutes & Air-Gapped Teams** | Technical feasibility reports, algorithm specs, classified/intranet review drafts | **100% local & offline** — bundles KaTeX CSS & all 20 `.woff2` fonts with **zero external CDN calls, zero cloud uploads, and zero telemetry** |
+| **Academic Authors & Research Labs** | Top-venue papers (IEEE / Nature / NeurIPS), theses, rebuttals, **dual-AI co-signing** | Crisp paper reading mode + offline KaTeX cache + **`🔬 Formal Verify`** (`SymPy` / `Z3` / `Lean 4`) to eliminate LLM mental-math hallucinations, plus one-click clean export before LaTeX conversion |
+| **Markdown Power Users** | Technical blogs, long-form tutorials, research notes | **Source-as-Truth**: annotations and verification evidence live right inside plain `.md` files with zero proprietary database lock-in |
 
 ---
 
-## 核心特性
+## Key Features
 
-* **⚡ 双击段落即批注（`Ctrl+Z` 原生可撤回）**：在右侧预览双击任意段落（或悬停点 `✎ 批注`），原地弹出批注框，`Ctrl+Enter` 原子级精准写回左侧 `.md` 对应段落正下方。
-* **🔬 形式化验证卡片与工具徽章（`Alt+5`）**：含公式段落悬停自动浮现 **`🔬 验算`** 按钮（或直接双击公式块），支持 **`SymPy+NumPy` / `SymPy` / `Z3` / `Lean 4` / `Auto`** 工具徽章与 **`⏳ 待验` / `✅ 已通过` / `❌ 存疑（反例）`** 状态标识。
-* **📋 顶栏三合一 AI 协作 Prompt 菜单**：
-  1. **📋 双签批注处理 Prompt**：自动汇总全文未处理批注及待验公式（附章节、段落锚点 `<!-- [S2.3-P2] -->`、行号与原文/公式摘录）；
-  2. **🔬 公式形式化验算 Prompt**：内建严格防作弊纪律（严禁口算、必须调终端实测、Lean 4 强制零 `sorry`/自定义 `axiom`、防形式化失真），实测完毕自动按协议回写绿标或红标反例；
-  3. **🟣 AI 审稿人通读 Prompt**：一键召唤 Claude Code / Antigravity / Cursor / Codex 扮演顶刊审稿人 / 资深架构师通读全文，直接在薄弱段落下方写入紫色审稿卡片。
-* **🚀 60fps 块级增量渲染 + 离线 KaTeX 缓存**：单段编辑仅局部重绘变动 DOM（`< 8ms`），内置全部 KaTeX CSS 与 20 份 `.woff2` 字体，424 KB 极致轻量。
-* **🌐 Remote-SSH 原生友好**：`extensionKind: ["ui", "workspace"]`，装在本地一次即可无缝服务所有远程开发机 / GPU 服务器上的 `.md` 文件。
-* **🧹 一键导出纯净稿 + 3 种源码语法 + 双主题切换**：一键剥离全部批注与验算卡片生成 `*_clean.md`；支持 **彩色 `span`（MPE / GitHub 兼容）**、**纯 Markdown 引用**、**CriticMarkup `{>><<}`** 三种写入语法，以及 **☀️ 论文白纸 / 🌙 跟随深色** 自由切换。
+* **⚡ Double-Click Any Paragraph to Annotate (`Ctrl+Z` Undoable)**: Double-click any paragraph in the right preview (or hover and click `✎ Note`) to open a sleek inline composer; press `Ctrl+Enter` to write cleanly right below that paragraph in `.md` source.
+* **🔬 Formal Math Verification Cards & Tool Badges (`Alt+5`)**: Hover any math block and click **`🔬 Verify`** (or double-click display math `$$...$$`) to attach verification cards with selectable tool badges (**`SymPy+NumPy`**, **`SymPy`**, **`Z3`**, **`Lean 4`**, **`Auto`**, plus arbitrary AI-returned combinations like `SymPy+Z3`) and status badges (**`⏳ Pending`**, **`✅ Verified`**, **`❌ Failed`**).
+* **📋 3-in-1 AI Collaboration Prompt Menu** (with viewport-clamped narrow-pane layout):
+  1. **📋 Review Handoff Prompt** — groups all unresolved annotations & pending formula checks by priority with headings, paragraph anchors (`<!-- [S2.3-P2] -->`), line numbers, and excerpts;
+  2. **🔬 Formal Math Verification Prompt** — enforces an **Anti-Hallucination Protocol** (never verify by mental math alone; execute local `SymPy`/`NumPy`/`Z3`/`Lean 4`; zero Lean `sorry`/custom `axiom`; prevent formalization drift) with exact write-back examples;
+  3. **🟣 AI Reviewer Audit Prompt** — instructs your AI agent to audit the manuscript as a rigorous peer reviewer / staff architect and insert purple critique cards directly below weak sections.
+* **🌐 Full Bilingual Support (`English` / `简体中文`)**: Automatically follows your VS Code display language (`markreview.locale: "auto"`, or switch explicitly between `en` and `zh-CN` anytime). Cross-language parsing seamlessly recognizes both English and Chinese cards in shared documents!
+* **🚀 60fps Incremental Patching + Memoized Offline KaTeX**: Only modified DOM blocks repaint (`< 8ms`), running in the local UI host (`extensionKind: ["ui", "workspace"]`) for lag-free **Remote-SSH** workflows (~435 KB total VSIX size).
+* **🧹 One-Click Clean Export, 3 Syntaxes & Dual Themes**: Strip all annotations & verification cards into `*_clean.md` in one click; switch freely between colored HTML `<span>` (MPE & GitHub compatible), pure Markdown blockquotes (`> **[Tag]**: ...`), and CriticMarkup (`{>>...<<}`), plus **☀️ Paper / 🌙 Dark** themes.
 
 ---
 
-## 界面实景预览
+## Screenshots
 
-| 🔬 AI 实测回写 `SymPy+Z3 · ✅ 已通过` 卡片 | 📋 顶栏三合一 AI Prompt 下拉菜单（窄屏防裁切） |
+| 🔬 Verified Formula Card (`SymPy+Z3 · ✅ Verified`) | 📋 3-in-1 AI Collaboration Prompt Menu |
 | :---: | :---: |
 | <img src="./media/screenshots/01-formal-verify-passed.png" alt="Formal Verify Passed" width="100%" /> | <img src="./media/screenshots/02-ai-prompt-menu.png" alt="AI Prompt Menu" width="100%" /> |
 
 <details>
-<summary>点击查看：终端 AI Agent（SymPy + Z3）实测验算闭环示意</summary>
+<summary>View: Terminal AI Agent (SymPy + Z3) Formal Verification Closed Loop</summary>
 <br/>
 <img src="./media/screenshots/03-terminal-verify-loop.png" alt="Terminal Formal Verification Loop" width="100%" />
 </details>
 
 ---
 
-## 5 档语义标签与源码格式（Source-as-Truth）
+## 5 Semantic Tag Presets & Source-as-Truth Format
 
-| 快捷键 | 彩色标签 | 适用语义 | 计入「待处理」 |
+| Shortcut | Tag (`EN` / `中文`) | Semantics | Counts as Open |
 | :---: | :--- | :--- | :---: |
-| `Alt + 1` | 🔵 **作者批注** | 疑问、思路备忘、方案权衡（要求 AI 先分析利弊再建议） | 是 |
-| `Alt + 2` | 🔴 **必须修改** | 明确硬性修改指令（修正逻辑、接口变更、删 AI 腔） | 是 |
-| `Alt + 3` | 🟣 **审稿人视角** | 顶刊审稿人 / 架构师挑刺查漏（支持手动或 AI 通读直写） | 是 |
-| `Alt + 4` | 🟢 **已双签确认** | 人机协同或多方评审审定通过归档 | 否 |
-| `Alt + 5` | 🔬 **形式化验证** | 公式推导与数值算例实测卡片（带工具徽章与 `⏳ 待验` / `✅ 已通过` / `❌ 存疑` 状态） | `待验` / `存疑` 计入；`已通过` 不计入 |
+| `Alt + 1` | 🔵 **Author Note** / **作者批注** | Question, tradeoff, or context note (ask AI to analyze before rewriting) | Yes |
+| `Alt + 2` | 🔴 **Must Fix** / **必须修改** | Mandatory revision instruction (logic, wording, API, or equation fix) | Yes |
+| `Alt + 3` | 🟣 **Reviewer Critique** / **审稿人视角** | Rigorous peer-review / architecture critique (manual or AI-authored inline) | Yes |
+| `Alt + 4` | 🟢 **Co-Signed** / **已双签确认** | Reviewed & signed off by human + AI | No |
+| `Alt + 5` | 🔬 **Formal Verify** / **形式化验证** | Equation & derivation verification card with tool badge & `Pending` / `Verified` / `Failed` status | `Pending` / `Failed` = Yes; `Verified` = No |
 
-**默认 MPE 兼容 `span` 写入示例**（在 Markdown Preview Enhanced / GitHub 中也能直接看清颜色，且 MarkReview 解析器兼容 AI 手写变体）：
+**Default MPE & GitHub-compatible `<span>` write-back example** (both English and Chinese headers are parsed interchangeably):
 
 ```html
-<!-- 作者悬停公式点「🔬 验算」写入 -->
-<span class="mr-ann mr-verify mr-verify-pending" data-mr="verify" data-mr-tool="Z3" data-mr-status="pending" style="color: #0f766e; font-weight: bold;">[形式化验证｜Z3｜待验：证明 ∀t_i>0 有 W̄ ≥ t̄/2 并复核算例表]</span>
+<!-- Pending check created from formula block hover -->
+<span class="mr-ann mr-verify mr-verify-pending" data-mr="verify" data-mr-tool="Z3" data-mr-status="pending" style="color: #0f766e; font-weight: bold;">[Formal Verify | Z3 | Pending: Prove ∀t_i>0 W̄ ≥ t̄/2 and recompute worked table]</span>
 
-<!-- 终端 AI 跑完 SymPy + Z3 实测后直接回写 -->
-<span class="mr-ann mr-verify mr-verify-verified" data-mr="verify" data-mr-tool="SymPy+Z3" data-mr-status="verified" style="color: #15803d; font-weight: bold;">[形式化验证｜SymPy+Z3｜已通过：Z3 证明 ∀t_i>0 恒有 $\bar{W} \ge \bar{t}/2$；SymPy 复核算例表误差为 0]</span>
+<!-- Updated directly by your terminal AI agent after real SymPy + Z3 execution -->
+<span class="mr-ann mr-verify mr-verify-verified" data-mr="verify" data-mr-tool="SymPy+Z3" data-mr-status="verified" style="color: #15803d; font-weight: bold;">[Formal Verify | SymPy+Z3 | Verified: Z3 proved ∀t_i>0 $\bar{W} \ge \bar{t}/2$; SymPy confirmed table values 2.5/3.0 with 0 error]</span>
 ```
 
 ---
 
-## 配套通用 Agent Skill：`markreview-verify`
+## Bundled Universal Agent Skill: `markreview-verify`
 
-本仓库内置一套跨平台通用的公式形式化验算 Skill，直接适配 **Claude Code / Antigravity / Cursor / Codex**：
+This repository includes a cross-agent formal verification Skill ready for **Claude Code, Antigravity, Cursor, and Codex**:
 
-* Skill 主文档：[`skills/markreview-verify/SKILL.md`](./skills/markreview-verify/SKILL.md)
-* Lean 4 零 `sorry` / 零自定义 `axiom` 静态审计脚本：[`skills/markreview-verify/scripts/check_lean_proof.py`](./skills/markreview-verify/scripts/check_lean_proof.py)
+* Skill Specification: [`skills/markreview-verify/SKILL.md`](./skills/markreview-verify/SKILL.md)
+* Zero-Dependency Lean 4 Anti-`sorry` / Custom `axiom` Static Checker: [`skills/markreview-verify/scripts/check_lean_proof.py`](./skills/markreview-verify/scripts/check_lean_proof.py)
 
-将 `skills/markreview-verify/` 复制到你所用 AI Agent 的 Skills 目录后，AI 处理 MarkReview 文档的公式验证任务时将自动遵循分层工具策略（`SymPy+NumPy` → `Z3` → `Lean 4`）与防“形式化失真”双 AI 审计流程。
+Drop `skills/markreview-verify/` into your AI agent's skills directory to enable standardized tiered verification (`SymPy+NumPy` → `Z3` → `Lean 4`) and optional dual-AI cross-auditing against formalization drift.
 
 ---
 
-## 快速安装与使用
+## Quick Start
 
-### 方式 1：安装 `.vsix` 离线包（10 秒完成，支持断网内网）
+### Option 1: Install Offline `.vsix` Package (10 Seconds, Air-Gap Ready)
+1. Download **`markreview-0.2.1.vsix`** from [GitHub Releases](https://github.com/xd11012202/MarkReview/releases).
+2. In VS Code Extensions view, click **`...` → `Install from VSIX...`** (or run `code --install-extension markreview-0.2.1.vsix`).
+3. Open any `.md` file and press **`Ctrl + Alt + R`** (`Cmd + Alt + R` on macOS).
 
-1. 从本仓库 [Releases](https://github.com/xd11012202/MarkReview/releases) 下载最新版 `markreview-0.2.0.vsix`（仅约 424 KB）；
-2. 在 VS Code 扩展面板点右上角 **`...` → 「从 VSIX 安装...」** 选中文件，或在终端运行：
-   ```bash
-   code --install-extension markreview-0.2.0.vsix
-   ```
-3. 打开任意 `.md` 文件，按 **`Ctrl + Alt + R`**（macOS `Cmd + Alt + R`）或点击编辑器右上角 **MarkReview** 图标即可开启右侧审阅预览！
-
-### 方式 2：从源码本地构建
-
+### Option 2: Build & Test from Source
 ```bash
 git clone https://github.com/xd11012202/MarkReview.git
 cd MarkReview
 npm install
-npm run typecheck  # TypeScript 严格类型检查
-npm run build      # esbuild 打包扩展、Webview 与离线 KaTeX 资源
-npm test           # 运行 node:test 自动化单元测试（11/11 PASS）
-npm run package    # 打包生成 .vsix 离线安装包
+npm run typecheck  # Strict TypeScript check
+npm run build      # esbuild extension, webview, and offline KaTeX bundle
+npm test           # Run node:test unit suite
+npm run package    # Package offline .vsix
 ```
 
 ---
 
-## 开源精神、安全保密与版权声明
+## Open-Source Spirit, Privacy & Attribution
 
-* **100% 纯本地零外传**：本插件不包含任何云端接口调用、外部 CDN 资源加载或行为遥测，所有解析、公式渲染与文件编辑均在本地完成，适合企业内网与科研院所离线办公环境使用（向外部大模型发送剪贴板 Prompt 时，请自觉遵守本单位数据脱敏与保密规定）。
-* **开源协议与尊重原创**：本项目基于 **[MIT License](./LICENSE)** 开源发布。欢迎提交 Issue / PR 共同打磨；二次开发、团队定制或再分发时请完整保留原作者版权与署名声明，尊重原创劳动成果。
+* **100% Local & Offline-Safe**: MarkReview performs zero network calls, zero external CDN requests, and zero telemetry; your documents never leave your machine or intranet. When pasting generated prompts into external LLMs, please follow your organization's confidentiality and data-sanitization policies.
+* **Respecting Original Work**: Released under the **[MIT License](./LICENSE)**. Issues, feedback, and pull requests are warmly welcome — please preserve copyright and attribution notices when forking or redistributing.
 
-如果 **MarkReview** 帮到了你的科研论文、技术 RFC 或 AI 协同写作，欢迎点一颗免费的 **⭐ Star** 支持我们持续迭代！
+If **MarkReview** streamlines your RFCs, research manuscripts, or AI-assisted writing workflow, please consider giving it a **⭐ Star**!

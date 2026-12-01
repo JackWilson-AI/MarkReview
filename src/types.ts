@@ -4,12 +4,17 @@ export type AnnotationSyntax = "span" | "blockquote" | "criticmarkup";
 
 export type PreviewTheme = "paper" | "vscode";
 
+export type LocaleMode = "auto" | "zh-CN" | "en";
+
+export type ResolvedLocale = "zh-CN" | "en";
+
 export type VerifyStatus = "pending" | "verified" | "failed";
 
 export interface VerifyToolPreset {
   id: string;
   label: string;
   hint: string;
+  enHint: string;
 }
 
 export const VERIFY_TOOL_PRESETS: readonly VerifyToolPreset[] = [
@@ -17,26 +22,31 @@ export const VERIFY_TOOL_PRESETS: readonly VerifyToolPreset[] = [
     id: "SymPy+NumPy",
     label: "SymPy+NumPy",
     hint: "符号推导化简 + 数值采样/算例验算（默认推荐）",
+    enHint: "Symbolic simplification + numerical sampling & worked examples (Recommended)",
   },
   {
     id: "SymPy",
     label: "SymPy",
     hint: "纯符号微积分、矩阵与代数等价性验证",
+    enHint: "Pure symbolic calculus, matrix & algebraic equivalence checks",
   },
   {
     id: "Z3",
     label: "Z3",
     hint: "SMT 求解器：不等式恒成立证明、边界条件与反例搜索",
+    enHint: "SMT solver for universal inequalities, bounds & counterexample search",
   },
   {
     id: "Lean 4",
     label: "Lean 4",
     hint: "形式化定理证明（严格零 sorry、核对命题等价）",
+    enHint: "Machine-checked theorem proving (zero sorry, statement fidelity check)",
   },
   {
     id: "Auto",
     label: "Auto",
     hint: "由 AI 按公式类型自动选用最佳本地验算工具组合",
+    enHint: "Let the AI agent choose the best local verifier(s) automatically",
   },
 ] as const;
 
@@ -52,6 +62,7 @@ export const VERIFY_STATUS_META: Record<
 export interface AnnotationFormatOptions {
   verifyTool?: string;
   verifyStatus?: VerifyStatus;
+  locale?: ResolvedLocale;
 }
 
 export interface TagPreset {
@@ -67,6 +78,7 @@ export interface TagPreset {
   darkBg: string;
   resolved: boolean;
   hint: string;
+  enHint: string;
 }
 
 export const TAG_PRESETS: readonly TagPreset[] = [
@@ -83,6 +95,7 @@ export const TAG_PRESETS: readonly TagPreset[] = [
     darkBg: "rgba(59, 130, 246, 0.14)",
     resolved: false,
     hint: "疑问 / 提醒 AI 注意，不强制直接改写",
+    enHint: "Question or tradeoff note — ask AI to analyze before rewriting",
   },
   {
     id: "fix",
@@ -97,6 +110,7 @@ export const TAG_PRESETS: readonly TagPreset[] = [
     darkBg: "rgba(239, 68, 68, 0.14)",
     resolved: false,
     hint: "硬性修改指令（如删 AI 腔、修正表述或公式）",
+    enHint: "Mandatory revision instruction (fix logic, wording, or equations)",
   },
   {
     id: "reviewer",
@@ -111,6 +125,7 @@ export const TAG_PRESETS: readonly TagPreset[] = [
     darkBg: "rgba(139, 92, 246, 0.14)",
     resolved: false,
     hint: "模拟审稿人质疑 / 需补充理论或实验证据",
+    enHint: "Adversarial peer-review critique / missing evidence or edge cases",
   },
   {
     id: "approved",
@@ -125,6 +140,7 @@ export const TAG_PRESETS: readonly TagPreset[] = [
     darkBg: "rgba(34, 197, 94, 0.14)",
     resolved: true,
     hint: "双 AI + 人类总主编审定通过",
+    enHint: "Reviewed and signed off (excluded from open queue)",
   },
   {
     id: "verify",
@@ -139,6 +155,7 @@ export const TAG_PRESETS: readonly TagPreset[] = [
     darkBg: "rgba(20, 184, 166, 0.14)",
     resolved: false,
     hint: "调用 SymPy / Z3 / Lean 4 等工具校验公式推导与数值算例",
+    enHint: "Verify equations & derivations with SymPy / Z3 / Lean 4",
   },
 ] as const;
 
@@ -183,6 +200,7 @@ export interface PreviewConfig {
   previewTheme: PreviewTheme;
   fontSize: number;
   syncScroll: boolean;
+  locale: ResolvedLocale;
 }
 
 export interface DocumentRenderPayload {

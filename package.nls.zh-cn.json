@@ -1,0 +1,23 @@
+{
+  "ext.description": "面向全行业 Markdown 写作、多 AI 协同审阅与公式形式化验证（SymPy / Z3 / Lean 4）的 VS Code 可视化批注扩展——100% 本地离线、Remote-SSH 原生流畅。",
+  "cmd.openPreviewToSide": "MarkReview：在侧边打开审阅预览",
+  "cmd.openPreviewShort": "MarkReview",
+  "cmd.copyAiPrompt": "MarkReview：复制未处理批注为双签 AI Prompt",
+  "cmd.copyFormalVerifyPrompt": "MarkReview：复制公式形式化验算 Prompt（SymPy / Z3 / Lean 4）",
+  "cmd.copyAiReviewerPrompt": "MarkReview：复制 AI 审稿人通读 Prompt",
+  "cmd.exportCleanCopy": "MarkReview：导出无批注纯净稿",
+  "cfg.syntax.desc": "新建批注写回 Markdown 源码时使用的格式。",
+  "cfg.syntax.span": "彩色 HTML <span>（100% 兼容 Markdown Preview Enhanced 与 GitHub）",
+  "cfg.syntax.blockquote": "纯 Markdown 引用（> **[标签]**：内容），零 HTML 标签",
+  "cfg.syntax.criticmarkup": "CriticMarkup（{>>标签：内容<<}）国际学术审阅标准语法",
+  "cfg.theme.desc": "MarkReview 预览面板的默认视觉主题。",
+  "cfg.theme.paper": "论文白纸高对比背景（深色 VS Code 下长文阅读更舒适）",
+  "cfg.theme.vscode": "跟随当前 VS Code 主题颜色",
+  "cfg.locale.desc": "MarkReview 界面、新建标签及 AI Prompt 的显示语言。",
+  "cfg.locale.auto": "自动跟随 VS Code 界面语言（中文 / 英文）",
+  "cfg.locale.zh": "简体中文",
+  "cfg.locale.en": "English（英文）",
+  "cfg.fontSize.desc": "MarkReview 预览面板的基础字号（px）。",
+  "cfg.syncScroll.desc": "开启左侧源码编辑器与右侧 MarkReview 预览的平滑双向同步滚动。",
+  "cfg.autoSave.desc": "添加、编辑或删除批注后自动立即保存当前 Markdown 文件。"
+}

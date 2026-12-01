@@ -68,6 +68,16 @@ test("renderDocumentToBlocks renders formal verify cards with tool and status ba
   assert.match(annBlocks[1].html, /Lean 4/);
   assert.match(annBlocks[1].html, /❌ 存疑/);
   assert.match(annBlocks[1].html, /已通过/);
+
+  // Same Chinese-authored document rendered in English locale should localize labels, status badges & buttons
+  const resEn = renderDocumentToBlocks(md, "en");
+  const annEn = resEn.blocks.filter((b) => b.kind === "annotation");
+  assert.match(annEn[0].html, /Formal Verify/);
+  assert.match(annEn[0].html, /✅ Verified/);
+  assert.match(annEn[0].html, /Re-verify/);
+  assert.match(annEn[0].html, /Edit/);
+  assert.match(annEn[1].html, /❌ Failed/);
+  assert.match(annEn[1].html, /Verified/);
 });
 
 test("incremental block hashes stay identical for untouched blocks and KaTeX cache accelerates long manuscripts", () => {

@@ -1,0 +1,23 @@
+{
+  "ext.description": "Visual double-click Markdown review, color-coded inline annotations, and formal math verification cards (SymPy / Z3 / Lean 4) — 100% offline, Remote-SSH native, built for Claude Code / Antigravity / Cursor / Codex.",
+  "cmd.openPreviewToSide": "MarkReview: Open Review Preview to the Side",
+  "cmd.openPreviewShort": "MarkReview",
+  "cmd.copyAiPrompt": "MarkReview: Copy Unresolved Annotations as AI Handoff Prompt",
+  "cmd.copyFormalVerifyPrompt": "MarkReview: Copy Formal Math Verification Prompt (SymPy / Z3 / Lean 4)",
+  "cmd.copyAiReviewerPrompt": "MarkReview: Copy AI Reviewer Audit Prompt",
+  "cmd.exportCleanCopy": "MarkReview: Export Clean Copy (Strip All Annotations)",
+  "cfg.syntax.desc": "Syntax used when writing new annotations back to the Markdown source file.",
+  "cfg.syntax.span": "Colored HTML <span> (100% compatible with Markdown Preview Enhanced & GitHub)",
+  "cfg.syntax.blockquote": "Pure Markdown blockquote (> **[Tag]**: text) with zero HTML tags",
+  "cfg.syntax.criticmarkup": "CriticMarkup ({>>Tag: text<<}) standard academic review syntax",
+  "cfg.theme.desc": "Default visual theme for the MarkReview preview pane.",
+  "cfg.theme.paper": "Crisp academic white paper background (ideal for long manuscripts in dark VS Code)",
+  "cfg.theme.vscode": "Follow active VS Code theme colors",
+  "cfg.locale.desc": "Interface, card label, and AI prompt language for MarkReview.",
+  "cfg.locale.auto": "Follow VS Code display language automatically (Chinese or English)",
+  "cfg.locale.zh": "Simplified Chinese (简体中文)",
+  "cfg.locale.en": "English",
+  "cfg.fontSize.desc": "Base font size (px) in the MarkReview preview pane.",
+  "cfg.syncScroll.desc": "Enable smooth bidirectional scroll synchronization between editor and MarkReview preview.",
+  "cfg.autoSave.desc": "Automatically save the Markdown file immediately after adding, editing, or removing an annotation."
+}

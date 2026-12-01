@@ -1,8 +1,8 @@
 {
   "name": "markreview",
   "displayName": "MarkReview",
-  "description": "Visual double-click Markdown review, color-coded inline annotations, and formal math verification cards (SymPy / Z3 / Lean 4) for engineering RFCs, research institutes, academic writing, and multi-AI (Claude Code / Antigravity / Cursor / Codex) collaboration.",
-  "version": "0.2.0",
+  "description": "%ext.description%",
+  "version": "0.2.1",
   "publisher": "xd11012202",
   "author": {
     "name": "Xiangliang Xu",
@@ -55,25 +55,25 @@
     "commands": [
       {
         "command": "markreview.openPreviewToSide",
-        "title": "MarkReview: Open Review Preview to the Side",
-        "shortTitle": "MarkReview",
+        "title": "%cmd.openPreviewToSide%",
+        "shortTitle": "%cmd.openPreviewShort%",
         "icon": "$(comment-discussion)"
       },
       {
         "command": "markreview.copyAiPrompt",
-        "title": "MarkReview: Copy Unresolved Annotations as AI Handoff Prompt"
+        "title": "%cmd.copyAiPrompt%"
       },
       {
         "command": "markreview.copyFormalVerifyPrompt",
-        "title": "MarkReview: Copy Formal Math Verification Prompt (SymPy / Z3 / Lean 4)"
+        "title": "%cmd.copyFormalVerifyPrompt%"
       },
       {
         "command": "markreview.copyAiReviewerPrompt",
-        "title": "MarkReview: Copy AI Reviewer Audit Prompt"
+        "title": "%cmd.copyAiReviewerPrompt%"
       },
       {
         "command": "markreview.exportCleanCopy",
-        "title": "MarkReview: Export Clean Copy (Strip All Annotations)"
+        "title": "%cmd.exportCleanCopy%"
       }
     ],
     "menus": {
@@ -123,6 +123,21 @@
     "configuration": {
       "title": "MarkReview",
       "properties": {
+        "markreview.locale": {
+          "type": "string",
+          "enum": [
+            "auto",
+            "zh-CN",
+            "en"
+          ],
+          "enumDescriptions": [
+            "%cfg.locale.auto%",
+            "%cfg.locale.zh%",
+            "%cfg.locale.en%"
+          ],
+          "default": "auto",
+          "description": "%cfg.locale.desc%"
+        },
         "markreview.syntax": {
           "type": "string",
           "enum": [
@@ -131,12 +146,12 @@
             "criticmarkup"
           ],
           "enumDescriptions": [
-            "Colored HTML <span> (100% compatible with Markdown Preview Enhanced & GitHub)",
-            "Pure Markdown blockquote (> **[Tag]**: text) with zero HTML tags",
-            "CriticMarkup ({>>Tag: text<<}) standard academic review syntax"
+            "%cfg.syntax.span%",
+            "%cfg.syntax.blockquote%",
+            "%cfg.syntax.criticmarkup%"
           ],
           "default": "span",
-          "description": "Syntax used when writing new annotations back to the Markdown source file."
+          "description": "%cfg.syntax.desc%"
         },
         "markreview.previewTheme": {
           "type": "string",
@@ -145,28 +160,28 @@
             "vscode"
           ],
           "enumDescriptions": [
-            "Crisp academic white paper background (great for reading long manuscripts in dark VS Code)",
-            "Follow active VS Code theme colors"
+            "%cfg.theme.paper%",
+            "%cfg.theme.vscode%"
           ],
           "default": "paper",
-          "description": "Default visual theme for the MarkReview preview pane."
+          "description": "%cfg.theme.desc%"
         },
         "markreview.fontSize": {
           "type": "number",
           "default": 15.5,
           "minimum": 12,
           "maximum": 24,
-          "description": "Base font size (px) in the MarkReview preview pane."
+          "description": "%cfg.fontSize.desc%"
         },
         "markreview.syncScroll": {
           "type": "boolean",
           "default": true,
-          "description": "Enable smooth bidirectional scroll synchronization between editor and MarkReview preview."
+          "description": "%cfg.syncScroll.desc%"
         },
         "markreview.autoSaveOnAnnotate": {
           "type": "boolean",
           "default": false,
-          "description": "Automatically save the Markdown file immediately after adding, editing, or removing an annotation."
+          "description": "%cfg.autoSave.desc%"
         }
       }
     }

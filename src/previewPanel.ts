@@ -9,11 +9,13 @@ import {
   formatAnnotation,
   stripAllAnnotations,
 } from "./annotationCodec";
+import { getUiStrings, resolveLocale } from "./i18n";
 import { renderDocumentToBlocks } from "./markdownBlocks";
 import {
   AnnotationSyntax,
   AnnotationTagId,
   DocumentRenderPayload,
+  LocaleMode,
   PreviewConfig,
   PreviewTheme,
   TAG_PRESETS,
@@ -22,13 +24,15 @@ import {
   VerifyStatus,
 } from "./types";
 
-function getPreviewConfig(): PreviewConfig {
+export function getPreviewConfig(): PreviewConfig {
   const cfg = vscode.workspace.getConfiguration("markreview");
   const syntax = cfg.get<AnnotationSyntax>("syntax", "span");
   const previewTheme = cfg.get<PreviewTheme>("previewTheme", "paper");
   const fontSize = cfg.get<number>("fontSize", 15.5);
   const syncScroll = cfg.get<boolean>("syncScroll", true);
-  return { syntax, previewTheme, fontSize, syncScroll };
+  const localeSetting = cfg.get<LocaleMode>("locale", "auto");
+  const locale = resolveLocale(localeSetting, vscode.env.language);
+  return { syntax, previewTheme, fontSize, syncScroll, locale };
 }
 
 export class MarkReviewPanel {
@@ -220,8 +224,12 @@ export class MarkReviewPanel {
 
   public pushRenderNow(): void {
     if (!this.webviewReady) return;
+    const config = getPreviewConfig();
     const text = this.document.getText();
-    const { blocks, annotations, renderMs } = renderDocumentToBlocks(text);
+    const { blocks, annotations, renderMs } = renderDocumentToBlocks(
+      text,
+      config.locale
+    );
 
     // Rewrite relative image paths safely for local & Remote-SSH workspaces
     const resolvedBlocks = blocks.map((b) =>
@@ -236,7 +244,7 @@ export class MarkReviewPanel {
       version: this.document.version,
       blocks: resolvedBlocks,
       annotations,
-      config: getPreviewConfig(),
+      config,
       renderMs,
     };
 
@@ -275,10 +283,11 @@ export class MarkReviewPanel {
           (msg.verifyStatus as VerifyStatus | undefined) ?? undefined;
         if (!text || !Number.isFinite(afterLineEnd)) return;
 
-        const syntax = getPreviewConfig().syntax;
+        const { syntax, locale } = getPreviewConfig();
         const formatted = formatAnnotation(tag, text, syntax, {
           verifyTool,
           verifyStatus,
+          locale,
         });
         const lines = this.document.getText().replace(/\r\n/g, "\n").split("\n");
         const ins = buildInsertionSnippet(lines, afterLineEnd, formatted);
@@ -317,10 +326,11 @@ export class MarkReviewPanel {
           return;
         }
 
-        const syntax = getPreviewConfig().syntax;
+        const { syntax, locale } = getPreviewConfig();
         const formatted = formatAnnotation(tag, text, syntax, {
           verifyTool,
           verifyStatus,
+          locale,
         });
         const endLineText = this.document.lineAt(lineEnd - 1).text;
         const range = new vscode.Range(
@@ -356,7 +366,7 @@ export class MarkReviewPanel {
         ) {
           return;
         }
-        const syntax = getPreviewConfig().syntax;
+        const { syntax, locale } = getPreviewConfig();
         let formatted: string;
         if (currentTag === "verify") {
           const nextStatus: VerifyStatus =
@@ -364,11 +374,12 @@ export class MarkReviewPanel {
           formatted = formatAnnotation("verify", text, syntax, {
             verifyTool: verifyTool ?? "SymPy+NumPy",
             verifyStatus: nextStatus,
+            locale,
           });
         } else {
           const nextTag: AnnotationTagId =
             currentTag === "approved" ? "note" : "approved";
-          formatted = formatAnnotation(nextTag, text, syntax);
+          formatted = formatAnnotation(nextTag, text, syntax, { locale });
         }
         const endLineText = this.document.lineAt(lineEnd - 1).text;
         const range = new vscode.Range(
@@ -516,17 +527,24 @@ export class MarkReviewPanel {
   public static async copyAiPromptForDocument(
     document: vscode.TextDocument
   ): Promise<void> {
+    const { locale } = getPreviewConfig();
+    const ui = getUiStrings(locale);
     const fileName = path.basename(document.fileName);
-    const { prompt, count } = buildAiHandoffPrompt(document.getText(), fileName);
+    const { prompt, count } = buildAiHandoffPrompt(
+      document.getText(),
+      fileName,
+      false,
+      locale
+    );
     if (count === 0) {
       void vscode.window.showInformationMessage(
-        `MarkReview：当前文档「${fileName}」没有未处理的批注。`
+        ui.msgNoOpenAnnotations.replace("{file}", fileName)
       );
       return;
     }
     await vscode.env.clipboard.writeText(prompt);
     void vscode.window.showInformationMessage(
-      `MarkReview：已复制 ${count} 条待处理批注/验算的双签 Prompt，可直接粘贴给 Claude Code / Antigravity / Cursor / Codex！`
+      ui.msgCopiedHandoff.replace("{count}", String(count))
     );
   }
 
@@ -534,21 +552,21 @@ export class MarkReviewPanel {
     document: vscode.TextDocument
   ): Promise<void> {
     const fileName = path.basename(document.fileName);
-    const syntax = getPreviewConfig().syntax;
+    const { syntax, locale } = getPreviewConfig();
+    const ui = getUiStrings(locale);
     const { prompt, count, mode } = buildFormalVerifyPrompt(
       document.getText(),
       fileName,
-      syntax
+      syntax,
+      locale
     );
     await vscode.env.clipboard.writeText(prompt);
     if (mode === "targeted") {
       void vscode.window.showInformationMessage(
-        `MarkReview：已复制 ${count} 条「🔬 形式化验证」Prompt（强制调用 SymPy / Z3 / Lean 4 实测并回写），请直接粘贴给终端 AI Agent！`
+        ui.msgCopiedVerifyTargeted.replace("{count}", String(count))
       );
     } else {
-      void vscode.window.showInformationMessage(
-        `MarkReview：当前暂无待验卡片，已复制「🔬 全文公式形式化验算」Prompt，粘贴给 AI Agent 即可通扫并回写验算卡片！`
-      );
+      void vscode.window.showInformationMessage(ui.msgCopiedVerifyFullScan);
     }
   }
 
@@ -556,21 +574,23 @@ export class MarkReviewPanel {
     document: vscode.TextDocument
   ): Promise<void> {
     const fileName = path.basename(document.fileName);
-    const syntax = getPreviewConfig().syntax;
+    const { syntax, locale } = getPreviewConfig();
+    const ui = getUiStrings(locale);
     const { prompt } = buildAiReviewerPrompt(
       document.getText(),
       fileName,
-      syntax
+      syntax,
+      locale
     );
     await vscode.env.clipboard.writeText(prompt);
-    void vscode.window.showInformationMessage(
-      `MarkReview：已复制「🟣 AI 审稿人通读」Prompt，粘贴给 Claude Code / Antigravity / Cursor / Codex 即可自动在薄弱段落下方写入紫色审稿卡片！`
-    );
+    void vscode.window.showInformationMessage(ui.msgCopiedReviewer);
   }
 
   public static async exportCleanCopyForDocument(
     document: vscode.TextDocument
   ): Promise<void> {
+    const { locale } = getPreviewConfig();
+    const ui = getUiStrings(locale);
     const cleanText = stripAllAnnotations(document.getText());
     const origName = path.basename(document.fileName);
     const ext = path.extname(origName) || ".md";
@@ -584,8 +604,8 @@ export class MarkReviewPanel {
     const saveUri = await vscode.window.showSaveDialog({
       defaultUri: suggestedUri,
       filters: { Markdown: ["md", "markdown"] },
-      saveLabel: "导出纯净稿",
-      title: "MarkReview · 导出无批注纯净稿",
+      saveLabel: ui.saveCleanLabel,
+      title: ui.saveCleanTitle,
     });
 
     if (!saveUri) return;
@@ -594,10 +614,10 @@ export class MarkReviewPanel {
       Buffer.from(cleanText, "utf-8")
     );
     const openChoice = await vscode.window.showInformationMessage(
-      `MarkReview：已成功导出无批注纯净稿至 ${path.basename(saveUri.fsPath)}`,
-      "打开查看"
+      ui.msgExportedClean.replace("{file}", path.basename(saveUri.fsPath)),
+      ui.msgOpenExported
     );
-    if (openChoice === "打开查看") {
+    if (openChoice === ui.msgOpenExported) {
       const doc = await vscode.workspace.openTextDocument(saveUri);
       await vscode.window.showTextDocument(doc, vscode.ViewColumn.Active);
     }
@@ -619,9 +639,11 @@ export class MarkReviewPanel {
     const presetsJson = JSON.stringify(TAG_PRESETS).replace(/</g, "\\u003c");
     const verifyToolsJson = JSON.stringify(VERIFY_TOOL_PRESETS).replace(/</g, "\\u003c");
     const verifyStatusJson = JSON.stringify(VERIFY_STATUS_META).replace(/</g, "\\u003c");
+    const initLocale = getPreviewConfig().locale;
+    const ui = getUiStrings(initLocale);
 
     return `<!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="${initLocale}">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -633,47 +655,47 @@ export class MarkReviewPanel {
 <body class="theme-paper">
   <header class="mr-toolbar" id="mr-toolbar">
     <div class="mr-toolbar-left">
-      <span class="mr-brand" title="双击任意段落添加批注">MarkReview</span>
+      <span class="mr-brand" id="mr-brand" title="${ui.brandTitle}">MarkReview</span>
       <span class="mr-filename" id="mr-filename"></span>
       <div class="mr-dropdown-wrap">
-        <button class="mr-pill-btn mr-badge-btn" id="mr-badge-btn" title="查看并跳转至所有批注与验算卡片">
-          待处理 <strong id="mr-open-count">0</strong>
+        <button class="mr-pill-btn mr-badge-btn" id="mr-badge-btn" title="${ui.openBadgeTitle}">
+          <span id="mr-open-label">${ui.openBadgePrefix}</span> <strong id="mr-open-count">0</strong>
         </button>
         <div class="mr-dropdown-menu" id="mr-ann-menu" hidden></div>
       </div>
     </div>
     <div class="mr-toolbar-right">
-      <select class="mr-select" id="mr-syntax-select" title="批注写入源码的格式（彩色 span 兼容 Markdown Preview Enhanced / GitHub）">
-        <option value="span">span (MPE 兼容)</option>
-        <option value="blockquote">纯 Markdown 引用</option>
-        <option value="criticmarkup">CriticMarkup {>><<}</option>
+      <select class="mr-select" id="mr-syntax-select" title="${ui.syntaxTitle}">
+        <option value="span" id="mr-opt-span">${ui.syntaxSpan}</option>
+        <option value="blockquote" id="mr-opt-blockquote">${ui.syntaxBlockquote}</option>
+        <option value="criticmarkup" id="mr-opt-critic">${ui.syntaxCritic}</option>
       </select>
       <div class="mr-dropdown-wrap mr-prompt-wrap">
-        <button class="mr-tool-btn mr-prompt-btn" id="mr-prompt-menu-btn" title="一键复制面向 Claude Code / Antigravity / Cursor / Codex 的结构化协作 Prompt">📋 AI Prompt ▾</button>
+        <button class="mr-tool-btn mr-prompt-btn" id="mr-prompt-menu-btn" title="${ui.promptBtnTitle}">${ui.promptBtnLabel}</button>
         <div class="mr-dropdown-menu mr-prompt-menu" id="mr-prompt-menu" hidden>
           <button type="button" class="mr-menu-item" id="mr-copy-prompt-item">
-            <div class="mr-menu-item-top"><span class="mr-menu-tag">📋 双签批注处理 Prompt</span></div>
-            <div class="mr-menu-snippet">汇总全文待处理批注与待验公式，交由 AI 逐条处理</div>
+            <div class="mr-menu-item-top"><span class="mr-menu-tag" id="mr-pm-handoff-title">${ui.promptHandoffTitle}</span></div>
+            <div class="mr-menu-snippet" id="mr-pm-handoff-desc">${ui.promptHandoffDesc}</div>
           </button>
           <button type="button" class="mr-menu-item" id="mr-copy-verify-item">
-            <div class="mr-menu-item-top"><span class="mr-menu-tag">🔬 公式形式化验算 Prompt</span></div>
-            <div class="mr-menu-snippet">约束 AI 调本地 SymPy / Z3 / Lean 4 实测并回写验算卡片</div>
+            <div class="mr-menu-item-top"><span class="mr-menu-tag" id="mr-pm-verify-title">${ui.promptVerifyTitle}</span></div>
+            <div class="mr-menu-snippet" id="mr-pm-verify-desc">${ui.promptVerifyDesc}</div>
           </button>
           <button type="button" class="mr-menu-item" id="mr-copy-reviewer-item">
-            <div class="mr-menu-item-top"><span class="mr-menu-tag">🟣 AI 审稿人通读 Prompt</span></div>
-            <div class="mr-menu-snippet">让 AI 扮演顶刊审稿人通读全文，直接写入紫色审稿卡片</div>
+            <div class="mr-menu-item-top"><span class="mr-menu-tag" id="mr-pm-reviewer-title">${ui.promptReviewerTitle}</span></div>
+            <div class="mr-menu-snippet" id="mr-pm-reviewer-desc">${ui.promptReviewerDesc}</div>
           </button>
         </div>
       </div>
-      <button class="mr-tool-btn" id="mr-export-clean-btn" title="剥离全部批注与验算卡片导出纯净稿件">🧹 导出纯净稿</button>
-      <button class="mr-tool-btn mr-icon-btn" id="mr-theme-btn" title="切换论文白纸 / 跟随深色">☀️</button>
+      <button class="mr-tool-btn" id="mr-export-clean-btn" title="${ui.exportCleanTitle}">${ui.exportCleanLabel}</button>
+      <button class="mr-tool-btn mr-icon-btn" id="mr-theme-btn" title="${ui.themeToggleTitle}">${ui.themePaperLabel}</button>
     </div>
   </header>
 
   <main class="mr-scroll-root" id="mr-scroll-root">
     <article class="mr-article" id="mr-article"></article>
     <footer class="mr-footer-hint" id="mr-footer-hint">
-      💡 双击任意段落添加批注（<code>Alt+1~5</code> 切换标签，<code>Ctrl+Enter</code> 保存，<code>Ctrl+Z</code> 撤回）· 公式块悬停可一键发起 <code>🔬 验算</code>
+      ${ui.footerHintHtml}
     </footer>
   </main>
 

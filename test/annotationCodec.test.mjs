@@ -227,3 +227,54 @@ test("buildFormalVerifyPrompt supports both targeted verify cards and full-scan 
   assert.match(reviewer.prompt, /严苛的顶刊审稿人/);
   assert.match(reviewer.prompt, /mr-reviewer/);
 });
+
+test("bilingual English formatting, cross-language round-trip, and English AI Prompts work seamlessly", () => {
+  const syntaxes = ["span", "blockquote", "criticmarkup"];
+  for (const syntax of syntaxes) {
+    const noteEn = formatAnnotation("note", "Check notation consistency", syntax, { locale: "en" });
+    const verifyEn = formatAnnotation("verify", "Prove W_bar >= t_bar/2 for all t_i > 0", syntax, {
+      verifyTool: "Lean 4",
+      verifyStatus: "verified",
+      locale: "en",
+    });
+    const parsed = extractAnnotations(`Paragraph.\n\n${noteEn}\n\n$$E=mc^2$$\n\n${verifyEn}\n`);
+    assert.equal(parsed.length, 2, `Failed EN round-trip for ${syntax}`);
+    assert.equal(parsed[0].tag, "note");
+    assert.equal(parsed[1].tag, "verify");
+    assert.equal(parsed[1].verifyTool, "Lean 4");
+    assert.equal(parsed[1].verifyStatus, "verified");
+    assert.equal(parsed[1].resolved, true);
+  }
+
+  const mixedDoc = [
+    "## 1. Model",
+    "",
+    "$$",
+    "\\bar{W} = \\frac{\\sum t_i^2}{2 \\sum t_i}",
+    "$$",
+    "",
+    formatAnnotation("verify", "Check inequality and worked table", "span", {
+      verifyTool: "Z3",
+      verifyStatus: "pending",
+      locale: "en",
+    }),
+    "",
+    formatAnnotation("fix", "Tighten abstract wording", "span", { locale: "en" }),
+  ].join("\n");
+
+  const handoffEn = buildAiHandoffPrompt(mixedDoc, "paper.md", false, "en");
+  assert.equal(handoffEn.count, 2);
+  assert.match(handoffEn.prompt, /🔴 Must Fix/);
+  assert.match(handoffEn.prompt, /🔬 Formal Verify/);
+  assert.match(handoffEn.prompt, /NEVER verify by mental math alone/);
+
+  const verifyPromptEn = buildFormalVerifyPrompt(mixedDoc, "paper.md", "span", "en");
+  assert.equal(verifyPromptEn.mode, "targeted");
+  assert.equal(verifyPromptEn.count, 1);
+  assert.match(verifyPromptEn.prompt, /Anti-Hallucination Verification Protocol/);
+  assert.match(verifyPromptEn.prompt, /Formal Verify \| SymPy\+Z3 \| Verified/);
+
+  const reviewerPromptEn = buildAiReviewerPrompt(mixedDoc, "paper.md", "span", "en");
+  assert.match(reviewerPromptEn.prompt, /rigorous top-venue peer reviewer/);
+  assert.match(reviewerPromptEn.prompt, /Reviewer Critique:/);
+});

@@ -1,8 +1,13 @@
 import {
+  getTagLabel,
+  getVerifyStatusLabel,
+} from "./i18n";
+import {
   AnnotationFormatOptions,
   AnnotationSyntax,
   AnnotationTagId,
   ParsedAnnotation,
+  ResolvedLocale,
   TAG_MAP,
   TAG_PRESETS,
   VERIFY_STATUS_META,
@@ -15,15 +20,22 @@ for (const preset of TAG_PRESETS) {
   LABEL_TO_TAG.set(preset.enLabel.toLowerCase(), preset.id);
   LABEL_TO_TAG.set(preset.id.toLowerCase(), preset.id);
 }
-// Extra common aliases
+// Extra common aliases (Chinese & English)
 LABEL_TO_TAG.set("批注", "note");
+LABEL_TO_TAG.set("comment", "note");
+LABEL_TO_TAG.set("author", "note");
 LABEL_TO_TAG.set("修改", "fix");
+LABEL_TO_TAG.set("todo", "fix");
+LABEL_TO_TAG.set("revision", "fix");
 LABEL_TO_TAG.set("审稿人", "reviewer");
 LABEL_TO_TAG.set("审稿意见", "reviewer");
+LABEL_TO_TAG.set("critique", "reviewer");
+LABEL_TO_TAG.set("review", "reviewer");
 LABEL_TO_TAG.set("已解决", "approved");
 LABEL_TO_TAG.set("已确认", "approved");
 LABEL_TO_TAG.set("已定稿", "approved");
 LABEL_TO_TAG.set("resolved", "approved");
+LABEL_TO_TAG.set("signed off", "approved");
 LABEL_TO_TAG.set("公式验证", "verify");
 LABEL_TO_TAG.set("公式验算", "verify");
 LABEL_TO_TAG.set("公式待验", "verify");
@@ -32,6 +44,7 @@ LABEL_TO_TAG.set("已验证", "verify");
 LABEL_TO_TAG.set("已形式化验证", "verify");
 LABEL_TO_TAG.set("公式存疑", "verify");
 LABEL_TO_TAG.set("verify", "verify");
+LABEL_TO_TAG.set("math verify", "verify");
 LABEL_TO_TAG.set("formal verification", "verify");
 LABEL_TO_TAG.set("verified", "verify");
 
@@ -230,9 +243,16 @@ function unescapeHtmlText(html: string): string {
     .replace(/&amp;/g, "&");
 }
 
-function buildVerifyHeaderText(tool: string, status: VerifyStatus): string {
-  const statusLabel = VERIFY_STATUS_META[status].label;
-  return `${TAG_MAP.verify.label}｜${tool}｜${statusLabel}`;
+function buildVerifyHeaderText(
+  tool: string,
+  status: VerifyStatus,
+  locale: ResolvedLocale
+): string {
+  const baseLabel = getTagLabel("verify", locale);
+  const statusLabel = getVerifyStatusLabel(status, locale);
+  return locale === "en"
+    ? `${baseLabel} | ${tool} | ${statusLabel}`
+    : `${baseLabel}｜${tool}｜${statusLabel}`;
 }
 
 /**
@@ -245,16 +265,19 @@ export function formatAnnotation(
   options?: AnnotationFormatOptions
 ): string {
   const preset = TAG_MAP[tag] ?? TAG_MAP.note;
+  const locale: ResolvedLocale = options?.locale ?? "zh-CN";
+  const labelText = getTagLabel(tag, locale);
+  const colon = locale === "en" ? ": " : "：";
   const cleaned = rawText.replace(/\r\n/g, "\n").trim();
 
   if (tag === "verify") {
     const tool = sanitizeVerifyTool(options?.verifyTool) ?? "SymPy+NumPy";
     const status: VerifyStatus = options?.verifyStatus ?? "pending";
-    const headerText = buildVerifyHeaderText(tool, status);
+    const headerText = buildVerifyHeaderText(tool, status, locale);
 
     if (syntax === "blockquote") {
       const lines = cleaned.split("\n");
-      const first = `> **[${headerText}]**：${lines[0] ?? ""}`;
+      const first = `> **[${headerText}]**${colon}${lines[0] ?? ""}`;
       if (lines.length === 1) {
         return first;
       }
@@ -263,7 +286,7 @@ export function formatAnnotation(
 
     if (syntax === "criticmarkup") {
       const safe = cleaned.replace(/<<\}/g, "< <}").replace(/\n/g, " ");
-      return `{>>${headerText}：${safe}<<}`;
+      return `{>>${headerText}${colon}${safe}<<}`;
     }
 
     const spanColor =
@@ -276,13 +299,13 @@ export function formatAnnotation(
     return (
       `<span class="mr-ann mr-verify mr-verify-${status}" data-mr="verify" ` +
       `data-mr-tool="${escapeHtmlAttr(tool)}" data-mr-status="${status}" ` +
-      `style="color: ${spanColor}; font-weight: bold;">[${escapeHtmlText(headerText)}：${htmlBody}]</span>`
+      `style="color: ${spanColor}; font-weight: bold;">[${escapeHtmlText(headerText)}${colon}${htmlBody}]</span>`
     );
   }
 
   if (syntax === "blockquote") {
     const lines = cleaned.split("\n");
-    const first = `> **[${preset.label}]**：${lines[0] ?? ""}`;
+    const first = `> **[${labelText}]**${colon}${lines[0] ?? ""}`;
     if (lines.length === 1) {
       return first;
     }
@@ -291,13 +314,13 @@ export function formatAnnotation(
 
   if (syntax === "criticmarkup") {
     const safe = cleaned.replace(/<<\}/g, "< <}").replace(/\n/g, " ");
-    return `{>>${preset.label}：${safe}<<}`;
+    return `{>>${labelText}${colon}${safe}<<}`;
   }
 
   // Default: "span" — 100% compatible with Markdown Preview Enhanced & GitHub,
   // plus semantic class/data attributes for reliable AI grepping & clean export.
   const htmlBody = escapeHtmlText(cleaned).replace(/\n/g, "<br>");
-  const prefix = `[${preset.label}：`;
+  const prefix = `[${labelText}${colon}`;
   return `<span class="mr-ann mr-${preset.id}" data-mr="${preset.id}" style="color: ${preset.color}; font-weight: bold;">${prefix}${htmlBody}]</span>`;
 }
 
@@ -707,7 +730,8 @@ export function buildInsertionSnippet(
 export function buildAiHandoffPrompt(
   markdown: string,
   fileName: string,
-  includeResolved = false
+  includeResolved = false,
+  locale: ResolvedLocale = "zh-CN"
 ): { prompt: string; count: number } {
   const all = extractAnnotations(markdown);
   const items = includeResolved ? all : all.filter((a) => !a.resolved);
@@ -721,6 +745,55 @@ export function buildAiHandoffPrompt(
   const notes = items.filter((a) => a.tag === "note");
   const critiques = items.filter((a) => a.tag === "reviewer");
   const approved = items.filter((a) => a.tag === "approved");
+
+  if (locale === "en") {
+    const out: string[] = [
+      `Please review the following **${items.length} annotation / verification item(s)** in \`${fileName}\` and process each according to its tag semantics:`,
+      "",
+      "**Handling Rules:**",
+      "- 🔴 **Must Fix**: Revise the corresponding section directly and summarize your edits;",
+      "- 🔬 **Formal Verify**: **NEVER verify by mental math alone.** Run real terminal checks with the specified verifier (`SymPy` / `NumPy` / `Z3` / `Lean 4`) and update the verification card directly (`Verified` if proven, or `Failed` with a concrete counterexample/error step);",
+      "- 🔵 **Author Note**: Analyze the author's question or tradeoff carefully and provide grounded advice before making invasive edits;",
+      "- 🟣 **Reviewer Critique**: Audit rigor from a top-venue reviewer / staff architect perspective and propose concrete proofs, edge-case coverage, or experimental evidence;",
+      "- Preserve all existing paragraph anchor comments (e.g., `<!-- [S2.3-P2] -->`) for clean diff-based co-signing.",
+      "",
+    ];
+
+    const emitEnSection = (title: string, list: ParsedAnnotation[]) => {
+      if (list.length === 0) return;
+      out.push(`### ${title} (${list.length})`);
+      list.forEach((ann, idx) => {
+        const locParts: string[] = [];
+        if (ann.heading) locParts.push(`Section: ${ann.heading}`);
+        if (ann.anchor) locParts.push(`Anchor: \`${ann.anchor}\``);
+        locParts.push(`Line ${ann.lineStart + 1}`);
+        if (ann.tag === "verify") {
+          const stKey = ann.verifyStatus ?? "pending";
+          const stMeta = VERIFY_STATUS_META[stKey];
+          locParts.push(`Tool: \`${ann.verifyTool ?? "Auto"}\``);
+          locParts.push(`Status: ${stMeta.icon} ${stMeta.enLabel}`);
+        }
+        out.push(`${idx + 1}. **${locParts.join(" | ")}**`);
+        if (ann.targetExcerpt) {
+          out.push(`   - Context / Formula: > ${ann.targetExcerpt}`);
+        }
+        out.push(
+          `   - **${getTagLabel(ann.tag, "en")}**: ${ann.text.replace(/\n/g, " ")}`
+        );
+      });
+      out.push("");
+    };
+
+    emitEnSection("🔴 Must Fix", fixes);
+    emitEnSection("🔬 Formal Verify (Tool Execution Required)", verifications);
+    emitEnSection("🔵 Author Notes (Analyze & Respond)", notes);
+    emitEnSection("🟣 Reviewer Critiques", critiques);
+    if (includeResolved) {
+      emitEnSection("🟢 Co-Signed", approved);
+    }
+
+    return { prompt: out.join("\n").trim() + "\n", count: items.length };
+  }
 
   const out: string[] = [
     `请审阅文档 \`${fileName}\` 中的以下 **${items.length} 条批注 / 验算任务**，并按标签语义逐条处理：`,
@@ -775,24 +848,95 @@ export function buildAiHandoffPrompt(
 export function buildFormalVerifyPrompt(
   markdown: string,
   fileName: string,
-  preferredSyntax: AnnotationSyntax = "span"
+  preferredSyntax: AnnotationSyntax = "span",
+  locale: ResolvedLocale = "zh-CN"
 ): { prompt: string; count: number; mode: "targeted" | "full-scan" } {
   const all = extractAnnotations(markdown);
   const pendingVerifies = all.filter((a) => a.tag === "verify" && !a.resolved);
   const mode: "targeted" | "full-scan" =
     pendingVerifies.length > 0 ? "targeted" : "full-scan";
 
+  if (locale === "en") {
+    const passExample = formatAnnotation(
+      "verify",
+      "Briefly summarize verifier, checked domain/tolerance, and proof result (e.g., Z3 proved ∀t_i>0 W̄ ≥ t̄/2; SymPy verified worked table 2.5/3.0 with zero error)",
+      preferredSyntax,
+      { verifyTool: "SymPy+Z3", verifyStatus: "verified", locale: "en" }
+    );
+    const failExample = formatAnnotation(
+      "verify",
+      "Provide concrete counterexample values or exact failing derivation step (e.g., counterexample t=[1,3] gives LHS=1.25 != RHS=1.00, missing factor 1/2)",
+      preferredSyntax,
+      { verifyTool: "Z3", verifyStatus: "failed", locale: "en" }
+    );
+
+    const out: string[] = [];
+    if (mode === "targeted") {
+      out.push(
+        `Please formally verify the following **${pendingVerifies.length} "🔬 Formal Verify" item(s)** in \`${fileName}\` using real local tools, and write the evidence directly back into each MarkReview card:`
+      );
+    } else {
+      out.push(
+        `Please audit **all key mathematical formulas, derivations, inequalities, and worked numerical tables** in \`${fileName}\` using real local verification tools, and insert a MarkReview "🔬 Formal Verify" card directly below each key equation:`
+      );
+    }
+
+    out.push(
+      "",
+      "### Anti-Hallucination Verification Protocol",
+      "1. **NEVER verify by mental math alone**: You MUST execute verification scripts in the terminal and ground every conclusion in actual command output. If a tool (e.g. `z3-solver` or `lean`) is missing, report it honestly and fall back to an installed verifier with the real tool badge.",
+      "2. **Tiered Tool Strategy**:",
+      "   - **`SymPy+NumPy` (Recommended default)**: Use `SymPy` for symbolic simplification, calculus, matrix identities, and limits; test ≥ 100 random + boundary valid inputs with `NumPy` (`err < 1e-10`) and recompute all worked numerical tables;",
+      "   - **`Z3` (SMT Solver)**: Encode inequalities, domain constraints, or discrete protocol invariants; verify `unsat` (no counterexample) or extract a concrete counterexample;",
+      "   - **`Lean 4` (Theorem Prover)**: Must compile cleanly with `lean` / `lake build`, **zero `sorry`, zero `admit`, zero custom `axiom`**, and explicitly confirm the formalized statement matches the prose assumptions without weakening (prevent formalization drift).",
+      "3. **Do not silently alter prose/equations**: Preserve all original formulas and `<!-- [...] -->` anchors. Report bugs by marking the card `Failed` with exact counterexamples.",
+      "",
+      "### MarkReview Card Write-Back Format",
+      "- **Verified example** (replace tool badge with the actual verifier executed):",
+      "```markdown",
+      passExample,
+      "```",
+      "- **Failed / Counterexample example**:",
+      "```markdown",
+      failExample,
+      "```",
+      ""
+    );
+
+    if (mode === "targeted") {
+      out.push(`### Verification Queue (${pendingVerifies.length})`);
+      pendingVerifies.forEach((ann, idx) => {
+        const locParts: string[] = [];
+        if (ann.heading) locParts.push(`Section: ${ann.heading}`);
+        if (ann.anchor) locParts.push(`Anchor: \`${ann.anchor}\``);
+        locParts.push(`Line ${ann.lineStart + 1}`);
+        locParts.push(`Requested Tool: \`${ann.verifyTool ?? "Auto"}\``);
+        out.push(`${idx + 1}. **${locParts.join(" | ")}**`);
+        if (ann.targetExcerpt) {
+          out.push(`   - Target Formula / Context: > ${ann.targetExcerpt}`);
+        }
+        out.push(`   - Check: ${ann.text.replace(/\n/g, " ")}`);
+      });
+      out.push("");
+    }
+
+    out.push(
+      "After updating the file, summarize the commands actually executed, key verification outcomes, and any counterexamples requiring author fixes."
+    );
+    return { prompt: out.join("\n").trim() + "\n", count: pendingVerifies.length, mode };
+  }
+
   const passExample = formatAnnotation(
     "verify",
     "简要写明验证方法、参数范围/精度与关键结论（如：Z3 证明 ∀t_i>0 恒有 W̄ ≥ t̄/2；SymPy 复核算例 2.5/3.0 完全一致）",
     preferredSyntax,
-    { verifyTool: "SymPy+Z3", verifyStatus: "verified" }
+    { verifyTool: "SymPy+Z3", verifyStatus: "verified", locale: "zh-CN" }
   );
   const failExample = formatAnnotation(
     "verify",
     "明确写明反例数值或出错推导步骤（如：反例 t=[1,3] 时左侧=1.25 ≠ 右侧=1.00，漏掉系数 1/2）",
     preferredSyntax,
-    { verifyTool: "Z3", verifyStatus: "failed" }
+    { verifyTool: "Z3", verifyStatus: "failed", locale: "zh-CN" }
   );
 
   const out: string[] = [];
@@ -852,20 +996,55 @@ export function buildFormalVerifyPrompt(
 
 /**
  * Generate an adversarial Reviewer Critique Prompt instructing an AI Agent
- * to audit the manuscript and write purple [审稿人视角] cards directly below weak paragraphs.
+ * to audit the manuscript and write purple [审稿人视角] / [Reviewer Critique] cards directly below weak paragraphs.
  */
 export function buildAiReviewerPrompt(
   markdown: string,
   fileName: string,
-  preferredSyntax: AnnotationSyntax = "span"
+  preferredSyntax: AnnotationSyntax = "span",
+  locale: ResolvedLocale = "zh-CN"
 ): { prompt: string } {
   const existingCount = extractAnnotations(markdown).filter(
     (a) => a.tag === "reviewer" && !a.resolved
   ).length;
+
+  if (locale === "en") {
+    const cardExample = formatAnnotation(
+      "reviewer",
+      "Point out logical gaps, unstated assumptions, missing edge cases, weak baselines, or imprecise phrasing, and propose an actionable fix",
+      preferredSyntax,
+      { locale: "en" }
+    );
+
+    const out: string[] = [
+      `Act as a **rigorous top-venue peer reviewer / staff technical architect** and audit \`${fileName}\` paragraph by paragraph for logical soundness, theoretical assumptions, formula/data consistency, edge cases, and technical clarity.`,
+      "",
+      "### Audit & Inline Annotation Rules",
+      "1. **Write directly into the file**: Do not only summarize in chat. Edit \`" +
+        fileName +
+        "\` directly by inserting purple MarkReview Reviewer Critique cards (separated by a blank line) immediately below weak paragraphs or equations;",
+      "2. **Do not rewrite the original prose**: Keep all original text, equations, and `<!-- [...] -->` paragraph anchors untouched so the human author decides what to revise;",
+      "3. **High-signal critiques only**: Focus on the top 5–12 most impactful issues (logical leaps, hidden assumptions, insufficient baselines/data, notation conflicts, missing failure modes, AI-sounding filler);",
+      existingCount > 0
+        ? `4. There are already ${existingCount} open purple reviewer cards in this document — avoid repeating issues already covered.`
+        : "4. If any derivation or numerical example looks suspicious, flag it for a follow-up `🔬 Formal Verify` check.",
+      "",
+      "### MarkReview Card Format (Follow Strictly)",
+      "```markdown",
+      cardExample,
+      "```",
+      "",
+      "When finished, reply with a concise high-level review summary grouped by severity (Major / Minor).",
+    ];
+
+    return { prompt: out.join("\n").trim() + "\n" };
+  }
+
   const cardExample = formatAnnotation(
     "reviewer",
     "此处明确指出论证漏洞、隐含假设、边界条件缺失、对比基线不足或表述不严谨之处，并给出可落地的补强建议",
-    preferredSyntax
+    preferredSyntax,
+    { locale: "zh-CN" }
   );
 
   const out: string[] = [

@@ -1,9 +1,17 @@
+import {
+  getTagHint,
+  getTagLabel,
+  getUiStrings,
+  getVerifyStatusLabel,
+  getVerifyToolHint,
+} from "../i18n";
 import type {
   AnnotationTagId,
   DocumentRenderPayload,
   ParsedAnnotation,
   PreviewTheme,
   RenderedBlock,
+  ResolvedLocale,
   TagPreset,
   VerifyStatus,
   VerifyToolPreset,
@@ -35,25 +43,37 @@ const VERIFY_STATUS_META = window.__MR_VERIFY_STATUS__ ?? {
   failed: { label: "存疑", enLabel: "Failed", icon: "❌" },
 };
 
-const DEFAULT_VERIFY_TEXT = "验证上述公式推导、边界条件与数值算例";
-
 const articleEl = document.getElementById("mr-article") as HTMLElement;
 const scrollRootEl = document.getElementById("mr-scroll-root") as HTMLElement;
+const brandEl = document.getElementById("mr-brand") as HTMLElement;
 const filenameEl = document.getElementById("mr-filename") as HTMLElement;
+const openLabelEl = document.getElementById("mr-open-label") as HTMLElement;
 const openCountEl = document.getElementById("mr-open-count") as HTMLElement;
 const badgeBtn = document.getElementById("mr-badge-btn") as HTMLButtonElement;
 const annMenuEl = document.getElementById("mr-ann-menu") as HTMLElement;
 const syntaxSelect = document.getElementById("mr-syntax-select") as HTMLSelectElement;
+const optSpanEl = document.getElementById("mr-opt-span") as HTMLOptionElement;
+const optBqEl = document.getElementById("mr-opt-blockquote") as HTMLOptionElement;
+const optCriticEl = document.getElementById("mr-opt-critic") as HTMLOptionElement;
 const promptMenuBtn = document.getElementById("mr-prompt-menu-btn") as HTMLButtonElement;
 const promptMenuEl = document.getElementById("mr-prompt-menu") as HTMLElement;
 const copyPromptItem = document.getElementById("mr-copy-prompt-item") as HTMLButtonElement;
 const copyVerifyItem = document.getElementById("mr-copy-verify-item") as HTMLButtonElement;
 const copyReviewerItem = document.getElementById("mr-copy-reviewer-item") as HTMLButtonElement;
+const pmHandoffTitleEl = document.getElementById("mr-pm-handoff-title") as HTMLElement;
+const pmHandoffDescEl = document.getElementById("mr-pm-handoff-desc") as HTMLElement;
+const pmVerifyTitleEl = document.getElementById("mr-pm-verify-title") as HTMLElement;
+const pmVerifyDescEl = document.getElementById("mr-pm-verify-desc") as HTMLElement;
+const pmReviewerTitleEl = document.getElementById("mr-pm-reviewer-title") as HTMLElement;
+const pmReviewerDescEl = document.getElementById("mr-pm-reviewer-desc") as HTMLElement;
 const exportCleanBtn = document.getElementById("mr-export-clean-btn") as HTMLButtonElement;
 const themeBtn = document.getElementById("mr-theme-btn") as HTMLButtonElement;
+const footerHintEl = document.getElementById("mr-footer-hint") as HTMLElement;
 
 let latestAnnotations: ParsedAnnotation[] = [];
 let latestTheme: PreviewTheme = "paper";
+let latestLocale: ResolvedLocale =
+  document.documentElement.lang === "en" ? "en" : "zh-CN";
 let suppressScrollSyncUntil = 0;
 let scrollRaf = 0;
 
@@ -87,6 +107,9 @@ function openInlineComposer(opts: ComposerOptions): void {
   // Clear accidental text selection from double-click
   window.getSelection()?.removeAllRanges();
 
+  const locale = latestLocale;
+  const ui = getUiStrings(locale);
+
   let selectedTag: AnnotationTagId =
     opts.annotation?.tag ?? opts.defaultTag ?? "note";
   let selectedTool: string =
@@ -113,7 +136,7 @@ function openInlineComposer(opts: ComposerOptions): void {
   toolRow.className = "mr-verify-row";
   const toolTitle = document.createElement("span");
   toolTitle.className = "mr-verify-row-label";
-  toolTitle.textContent = "验算工具：";
+  toolTitle.textContent = ui.composerVerifyToolLabel;
   toolRow.appendChild(toolTitle);
 
   const toolButtons = new Map<string, HTMLButtonElement>();
@@ -122,7 +145,8 @@ function openInlineComposer(opts: ComposerOptions): void {
     toolList.unshift({
       id: selectedTool,
       label: selectedTool,
-      hint: "当前卡片使用的自定义验算工具组合",
+      hint: ui.composerCustomToolHint,
+      enHint: ui.composerCustomToolHint,
     });
   }
 
@@ -134,7 +158,8 @@ function openInlineComposer(opts: ComposerOptions): void {
     if (selectedTag === "verify") {
       const tp = toolList.find((t) => t.id === nextTool);
       if (tp) {
-        hintSpan.textContent = `🔬 ${tp.label}：${tp.hint}`;
+        const sep = locale === "en" ? ": " : "：";
+        hintSpan.textContent = `🔬 ${tp.label}${sep}${getVerifyToolHint(tp, locale)}`;
       }
     }
   };
@@ -144,7 +169,7 @@ function openInlineComposer(opts: ComposerOptions): void {
     btn.type = "button";
     btn.className = "mr-tool-pill";
     btn.textContent = tp.label;
-    btn.title = tp.hint;
+    btn.title = getVerifyToolHint(tp, locale);
     btn.addEventListener("click", () => {
       updateToolVisual(tp.id);
       textarea.focus();
@@ -154,12 +179,12 @@ function openInlineComposer(opts: ComposerOptions): void {
   }
   verifyBar.appendChild(toolRow);
 
-  // Status selector row (especially handy when editing an existing verify card)
+  // Status selector row (edit mode)
   const statusRow = document.createElement("div");
   statusRow.className = "mr-verify-row";
   const statusTitle = document.createElement("span");
   statusTitle.className = "mr-verify-row-label";
-  statusTitle.textContent = "验证状态：";
+  statusTitle.textContent = ui.composerVerifyStatusLabel;
   statusRow.appendChild(statusTitle);
 
   const statusButtons = new Map<VerifyStatus, HTMLButtonElement>();
@@ -175,7 +200,7 @@ function openInlineComposer(opts: ComposerOptions): void {
     const btn = document.createElement("button");
     btn.type = "button";
     btn.className = `mr-status-pill mr-sp-${st}`;
-    btn.textContent = `${meta.icon} ${meta.label}`;
+    btn.textContent = `${meta.icon} ${getVerifyStatusLabel(st, locale)}`;
     btn.addEventListener("click", () => {
       updateStatusVisual(st);
       textarea.focus();
@@ -201,14 +226,12 @@ function openInlineComposer(opts: ComposerOptions): void {
     const isVerify = nextTag === "verify";
     verifyBar.hidden = !isVerify;
     if (isVerify) {
-      textarea.placeholder = `描述需验证的推导/不等式/边界条件…（直接按 Ctrl+Enter 将写入默认指令「${DEFAULT_VERIFY_TEXT}」）`;
+      textarea.placeholder = ui.composerVerifyPlaceholder;
       updateToolVisual(selectedTool);
       updateStatusVisual(selectedStatus);
     } else {
-      textarea.placeholder =
-        "输入批注内容…（Ctrl+Enter 写入左侧源码，Esc 取消，Alt+1~5 切换颜色标签）";
-      const preset = TAG_PRESETS.find((p) => p.id === nextTag);
-      hintSpan.textContent = preset?.hint ?? "";
+      textarea.placeholder = ui.composerNotePlaceholder;
+      hintSpan.textContent = getTagHint(nextTag, locale);
     }
   };
 
@@ -216,8 +239,8 @@ function openInlineComposer(opts: ComposerOptions): void {
     const btn = document.createElement("button");
     btn.type = "button";
     btn.className = `mr-tag-pill mr-pill-${preset.id}`;
-    btn.textContent = `${preset.icon} ${preset.label}`;
-    btn.title = `${preset.hint}（快捷键 Alt+${preset.hotkey}）`;
+    btn.textContent = `${preset.icon} ${getTagLabel(preset.id, locale)}`;
+    btn.title = `${getTagHint(preset.id, locale)} (${ui.hotkeyPrefix}${preset.hotkey})`;
     btn.addEventListener("click", () => {
       updateTagVisual(preset.id);
       textarea.focus();
@@ -236,19 +259,19 @@ function openInlineComposer(opts: ComposerOptions): void {
   const cancelBtn = document.createElement("button");
   cancelBtn.type = "button";
   cancelBtn.className = "mr-btn-secondary";
-  cancelBtn.textContent = "取消 (Esc)";
+  cancelBtn.textContent = ui.composerCancel;
   cancelBtn.addEventListener("click", () => closeComposer());
 
   const submitBtn = document.createElement("button");
   submitBtn.type = "button";
   submitBtn.className = "mr-btn-primary";
   submitBtn.textContent =
-    opts.mode === "edit" ? "保存修改 (Ctrl+Enter)" : "写入源码 (Ctrl+Enter)";
+    opts.mode === "edit" ? ui.composerSaveEdit : ui.composerWriteSource;
 
   const submit = () => {
     let val = textarea.value.trim();
     if (!val && selectedTag === "verify" && opts.mode === "add") {
-      val = DEFAULT_VERIFY_TEXT;
+      val = ui.defaultVerifyText;
     }
     if (!val) {
       textarea.focus();
@@ -331,6 +354,7 @@ function createBlockElement(block: RenderedBlock): HTMLElement {
 }
 
 function applyBlockContent(el: HTMLElement, block: RenderedBlock): void {
+  const ui = getUiStrings(latestLocale);
   el.className = `mr-block mr-kind-${block.kind}${block.hasMath ? " mr-has-math" : ""}`;
   el.dataset.key = block.key;
   el.dataset.hash = block.hash;
@@ -348,13 +372,13 @@ function applyBlockContent(el: HTMLElement, block: RenderedBlock): void {
       ? `<div class="mr-block-anchor">${escapeHtml(block.anchor)}</div>`
       : "";
     const verifyBtnHtml = block.hasMath
-      ? `<button type="button" class="mr-hover-btn mr-hover-verify" title="对该公式发起形式化验证（SymPy / Z3 / Lean 4）">🔬 验算</button>`
+      ? `<button type="button" class="mr-hover-btn mr-hover-verify" title="${escapeHtml(ui.hoverVerifyTitle)}">${escapeHtml(ui.hoverVerifyLabel)}</button>`
       : "";
     el.innerHTML =
       `${anchorHtml}` +
       `<div class="mr-hover-actions">` +
       verifyBtnHtml +
-      `<button type="button" class="mr-hover-btn mr-hover-add" title="在此段落下方添加彩色批注（也可直接双击段落）">✎ 批注</button>` +
+      `<button type="button" class="mr-hover-btn mr-hover-add" title="${escapeHtml(ui.hoverAddTitle)}">${escapeHtml(ui.hoverAddLabel)}</button>` +
       `</div>` +
       `<div class="mr-block-body">${block.html}</div>`;
   } else {
@@ -362,11 +386,24 @@ function applyBlockContent(el: HTMLElement, block: RenderedBlock): void {
   }
 }
 
+function refreshHoverButtonLocale(): void {
+  const ui = getUiStrings(latestLocale);
+  articleEl.querySelectorAll<HTMLButtonElement>(".mr-hover-verify").forEach((b) => {
+    b.textContent = ui.hoverVerifyLabel;
+    b.title = ui.hoverVerifyTitle;
+  });
+  articleEl.querySelectorAll<HTMLButtonElement>(".mr-hover-add").forEach((b) => {
+    b.textContent = ui.hoverAddLabel;
+    b.title = ui.hoverAddTitle;
+  });
+}
+
 function escapeHtml(s: string): string {
   return s
     .replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;");
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
 }
 
 /**
@@ -408,12 +445,13 @@ function patchBlocks(blocks: RenderedBlock[]): void {
 }
 
 function renderAnnotationDropdown(annotations: ParsedAnnotation[]): void {
+  const ui = getUiStrings(latestLocale);
   const openCount = annotations.filter((a) => !a.resolved).length;
   openCountEl.textContent = String(openCount);
   badgeBtn.classList.toggle("has-open", openCount > 0);
 
   if (annotations.length === 0) {
-    annMenuEl.innerHTML = `<div class="mr-menu-empty">暂无批注 — 双击任意段落或点击公式「🔬 验算」即可添加</div>`;
+    annMenuEl.innerHTML = `<div class="mr-menu-empty">${escapeHtml(ui.emptyMenu)}</div>`;
     return;
   }
 
@@ -426,18 +464,25 @@ function renderAnnotationDropdown(annotations: ParsedAnnotation[]): void {
     const meta = [ann.anchor, `L${ann.lineStart + 1}`].filter(Boolean).join(" · ");
     const snippet = ann.text.length > 48 ? ann.text.slice(0, 46) + "…" : ann.text;
 
+    const displayLabel =
+      ann.tag === "verify" ||
+      ann.label === preset.label ||
+      ann.label.toLowerCase() === preset.enLabel.toLowerCase()
+        ? getTagLabel(ann.tag, latestLocale)
+        : ann.label;
+
     let extraPill = "";
     if (ann.tag === "verify") {
       const st = ann.verifyStatus ?? "pending";
       const stMeta = VERIFY_STATUS_META[st];
       extraPill =
         ` <span class="mr-menu-verify-tool">${escapeHtml(ann.verifyTool || "Auto")}</span>` +
-        ` <span class="mr-menu-verify-status mr-vs-${st}">${stMeta.icon} ${escapeHtml(stMeta.label)}</span>`;
+        ` <span class="mr-menu-verify-status mr-vs-${st}">${stMeta.icon} ${escapeHtml(getVerifyStatusLabel(st, latestLocale))}</span>`;
     }
 
     item.innerHTML =
       `<div class="mr-menu-item-top">` +
-      `<span class="mr-menu-tag">${preset.icon} ${escapeHtml(ann.label)}${extraPill}</span>` +
+      `<span class="mr-menu-tag">${preset.icon} ${escapeHtml(displayLabel)}${extraPill}</span>` +
       `<span class="mr-menu-meta">${escapeHtml(meta)}</span>` +
       `</div>` +
       `<div class="mr-menu-snippet">${escapeHtml(snippet)}</div>`;
@@ -494,7 +539,6 @@ articleEl.addEventListener("dblclick", (ev) => {
   if (kind === "content") {
     ev.preventDefault();
     const afterLineEnd = Number(blockEl.dataset.lineEnd ?? 1);
-    // Double-clicking directly inside a display math block defaults to Formal Verify
     const clickedDisplayMath = Boolean(target.closest(".mr-math-block"));
     openInlineComposer({
       mode: "add",
@@ -519,7 +563,6 @@ articleEl.addEventListener("click", (ev) => {
   const target = ev.target as HTMLElement | null;
   if (!target) return;
 
-  // Hover "🔬 验算" button on math blocks
   const verifyBtn = target.closest<HTMLButtonElement>(".mr-hover-verify");
   if (verifyBtn) {
     const blockEl = verifyBtn.closest<HTMLElement>(".mr-block");
@@ -535,7 +578,6 @@ articleEl.addEventListener("click", (ev) => {
     return;
   }
 
-  // Hover "✎ 批注" button on content paragraphs
   const hoverBtn = target.closest<HTMLButtonElement>(".mr-hover-add");
   if (hoverBtn) {
     const blockEl = hoverBtn.closest<HTMLElement>(".mr-block");
@@ -549,7 +591,6 @@ articleEl.addEventListener("click", (ev) => {
     return;
   }
 
-  // Action buttons on annotation cards
   const actBtn = target.closest<HTMLButtonElement>(".mr-act-btn");
   if (actBtn) {
     const blockEl = actBtn.closest<HTMLElement>(".mr-block");
@@ -581,7 +622,6 @@ articleEl.addEventListener("click", (ev) => {
     return;
   }
 
-  // Clicking line pill jumps source editor to that line
   const linePill = target.closest<HTMLElement>(".mr-ann-line");
   if (linePill) {
     const blockEl = linePill.closest<HTMLElement>(".mr-block");
@@ -627,7 +667,6 @@ function repositionOpenDropdowns(): void {
   }
 }
 
-// Toolbar dropdowns & interactions
 badgeBtn.addEventListener("click", (ev) => {
   ev.stopPropagation();
   promptMenuEl.hidden = true;
@@ -712,17 +751,48 @@ scrollRootEl.addEventListener(
 );
 
 function applyThemeAndConfig(payload: DocumentRenderPayload): void {
+  const localeChanged = payload.config.locale !== latestLocale;
+  latestLocale = payload.config.locale;
+  document.documentElement.lang = latestLocale;
+  const ui = getUiStrings(latestLocale);
+
   latestTheme = payload.config.previewTheme;
   document.body.classList.toggle("theme-paper", latestTheme === "paper");
   document.body.classList.toggle("theme-vscode", latestTheme === "vscode");
-  themeBtn.textContent = latestTheme === "paper" ? "☀️ 白纸" : "🌙 深色";
+
+  brandEl.title = ui.brandTitle;
+  openLabelEl.textContent = ui.openBadgePrefix;
+  badgeBtn.title = ui.openBadgeTitle;
+  syntaxSelect.title = ui.syntaxTitle;
+  optSpanEl.textContent = ui.syntaxSpan;
+  optBqEl.textContent = ui.syntaxBlockquote;
+  optCriticEl.textContent = ui.syntaxCritic;
+  promptMenuBtn.textContent = ui.promptBtnLabel;
+  promptMenuBtn.title = ui.promptBtnTitle;
+  pmHandoffTitleEl.textContent = ui.promptHandoffTitle;
+  pmHandoffDescEl.textContent = ui.promptHandoffDesc;
+  pmVerifyTitleEl.textContent = ui.promptVerifyTitle;
+  pmVerifyDescEl.textContent = ui.promptVerifyDesc;
+  pmReviewerTitleEl.textContent = ui.promptReviewerTitle;
+  pmReviewerDescEl.textContent = ui.promptReviewerDesc;
+  exportCleanBtn.textContent = ui.exportCleanLabel;
+  exportCleanBtn.title = ui.exportCleanTitle;
+  themeBtn.textContent =
+    latestTheme === "paper" ? ui.themePaperLabel : ui.themeDarkLabel;
+  themeBtn.title = ui.themeToggleTitle;
+  footerHintEl.innerHTML = ui.footerHintHtml;
+
   syntaxSelect.value = payload.config.syntax;
   document.documentElement.style.setProperty(
     "--mr-font-size",
     `${payload.config.fontSize}px`
   );
   filenameEl.textContent = payload.fileName;
-  filenameEl.title = `${payload.fileName} (渲染耗时 ${payload.renderMs}ms)`;
+  filenameEl.title = `${payload.fileName} (${ui.renderMsLabel} ${payload.renderMs}ms)`;
+
+  if (localeChanged) {
+    refreshHoverButtonLocale();
+  }
 }
 
 window.addEventListener("message", (ev) => {

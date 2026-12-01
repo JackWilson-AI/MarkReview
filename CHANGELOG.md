@@ -2,6 +2,16 @@
 
 All notable changes to **MarkReview** are documented in this file.
 
+## [0.2.1] - 2026-12-01
+
+### Added
+- **Full Bilingual i18n (`English` / `简体中文`)**:
+  - New `markreview.locale` setting (`auto` | `zh-CN` | `en`, default `auto` follows VS Code display language automatically).
+  - Localized toolbar controls, 5 tag presets, formal verification tool/status badges, inline composer, status bar, notifications, and all 3 AI Collaboration Prompt templates (`Review Handoff`, `Formal Math Verification`, and `AI Reviewer Audit`).
+  - Added VS Code native manifest localization (`package.nls.json` & `package.nls.zh-cn.json`) for commands, menus, and settings descriptions.
+  - Cross-language codec interoperability: English and Chinese cards parse and render seamlessly inside the same Markdown file.
+- **Standard Bilingual GitHub Documentation**: Promoted English `README.md` as the global repository landing page with prominent `English | 简体中文` switching to `README.zh-CN.md`.
+
 ## [0.2.0] - 2026-12-01
 
 ### Added
