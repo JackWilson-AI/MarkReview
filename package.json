@@ -3,10 +3,18 @@
   "displayName": "MarkReview",
   "description": "Visual double-click Markdown review, color-coded inline annotations, and formal math verification cards (SymPy / Z3 / Lean 4) for engineering RFCs, research institutes, academic writing, and multi-AI (Claude Code / Antigravity / Cursor / Codex) collaboration.",
   "version": "0.2.0",
-  "publisher": "kb502-lab",
+  "publisher": "xd11012202",
+  "author": {
+    "name": "Xiangliang Xu",
+    "url": "https://github.com/xd11012202"
+  },
   "repository": {
     "type": "git",
-    "url": "https://github.com/kb502-lab/MarkReview.git"
+    "url": "https://github.com/xd11012202/MarkReview.git"
+  },
+  "homepage": "https://github.com/xd11012202/MarkReview#readme",
+  "bugs": {
+    "url": "https://github.com/xd11012202/MarkReview/issues"
   },
   "license": "MIT",
   "icon": "media/icon.png",
@@ -20,6 +28,11 @@
     "ai",
     "claude-code",
     "antigravity",
+    "cursor",
+    "formal-verification",
+    "sympy",
+    "z3",
+    "lean4",
     "criticmarkup"
   ],
   "categories": [

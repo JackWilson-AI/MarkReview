@@ -1,0 +1,28 @@
+# Changelog
+
+All notable changes to **MarkReview** are documented in this file.
+
+## [0.2.0] - 2026-12-01
+
+### Added
+- **🔬 Formal Verification Card (`Alt+5`)**: Dedicated annotation tag for equations, derivations, and numerical tables with selectable **tool badges** (`SymPy+NumPy`, `SymPy`, `Z3`, `Lean 4`, `Auto`, plus arbitrary AI-returned tool combinations such as `SymPy+Z3`) and **status badges** (`⏳ 待验 / Pending`, `✅ 已通过 / Verified`, `❌ 存疑 / Failed`).
+- **Math Block Hover Action (`🔬 验算`)**: Blocks containing display (`$$...$$`) or inline KaTeX formulas show a quick `🔬 验算` action on hover; double-clicking a display math block defaults to Formal Verify mode.
+- **3-in-1 `📋 AI Prompt ▾` Dropdown Menu** (and Command Palette / context menu commands):
+  1. **📋 Review Handoff Prompt** — aggregates unresolved annotations and pending formula verifications with headings, anchors, line numbers, and excerpts;
+  2. **🔬 Formal Verification Prompt** — enforces tool-executed verification (no mental math, zero Lean `sorry` / custom `axiom`, anti-formalization-drift checks) with exact syntax-matched write-back examples;
+  3. **🟣 AI Reviewer Audit Prompt** — instructs terminal AI agents to audit the manuscript and write purple reviewer cards directly below weak sections.
+- **Bundled Universal Agent Skill (`skills/markreview-verify/`)**: Includes cross-agent `SKILL.md` (Claude Code / Antigravity / Cursor / Codex) and a zero-dependency Lean 4 anti-`sorry` static checker (`scripts/check_lean_proof.py`).
+- **Tolerant Codec & Math Context Excerpts**: Captures adjacent `$$...$$` formulas as annotation excerpts and prioritizes updated visible Chinese/English verification status text when AI edits cards.
+
+### Fixed
+- **Narrow Split-Pane Viewport Clamping**: Dropdown menus (`待处理 N` and `📋 AI Prompt ▾`) now dynamically clamp to the Webview viewport on open and resize, eliminating left/right clipping in narrow VS Code split panes.
+- **Compact Narrow-Pane Toolbar**: Refined syntax selector label (`span (MPE 兼容)`) and spacing so all toolbar actions remain readable and never clip on narrow editors.
+
+## [0.1.0] - 2026-11-27
+
+### Added
+- Initial MVP release of **MarkReview**.
+- Visual double-click Markdown review pane with 60fps block-level incremental DOM patching and bounded offline KaTeX formula cache.
+- 4 semantic color-coded annotation tags (`Alt+1`–`Alt+4`): 🔵 Author Note, 🔴 Must Fix, 🟣 Reviewer Critique, 🟢 Co-Signed.
+- 3 switchable source-as-truth syntaxes: Colored HTML `<span>` (Markdown Preview Enhanced & GitHub compatible), Pure Markdown Blockquote, and CriticMarkup `{>>...<<}`.
+- One-click **Clean Export** (`*_clean.md`), **AI Handoff Prompt**, **Paper / VS Code Theme** toggle, and native Remote-SSH (`extensionKind: ["ui", "workspace"]`) support.
