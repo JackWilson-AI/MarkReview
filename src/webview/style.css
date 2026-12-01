@@ -83,12 +83,14 @@ body {
 /* Sticky minimal top toolbar */
 .mr-toolbar {
   flex: 0 0 auto;
+  width: 100%;
+  max-width: 100%;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 6px 8px;
-  padding: 6px 12px;
+  gap: 5px 6px;
+  padding: 6px 10px;
   background: var(--mr-toolbar-bg);
   border-bottom: 1px solid var(--mr-border);
   font-size: 12px;
@@ -101,8 +103,9 @@ body {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
   min-width: 0;
+  max-width: 100%;
 }
 
 .mr-brand {
@@ -117,7 +120,7 @@ body {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  max-width: 130px;
+  max-width: 120px;
 }
 
 .mr-dropdown-wrap {
@@ -128,19 +131,24 @@ body {
 .mr-tool-btn,
 .mr-select {
   height: 26px;
-  padding: 0 9px;
+  padding: 0 7px;
   border-radius: 6px;
   border: 1px solid var(--mr-border);
   background: var(--mr-surface);
   color: var(--mr-text);
-  font-size: 12px;
+  font-size: 11.5px;
   font-family: inherit;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
   gap: 4px;
   white-space: nowrap;
+  flex-shrink: 0;
   transition: border-color 0.12s ease, background 0.12s ease;
+}
+
+.mr-select {
+  max-width: 138px;
 }
 
 .mr-pill-btn:hover,
@@ -156,10 +164,11 @@ body {
 }
 
 .mr-dropdown-menu {
-  position: absolute;
-  top: 32px;
-  left: 0;
-  width: 340px;
+  position: fixed;
+  top: 40px;
+  left: 8px;
+  width: 320px;
+  max-width: calc(100vw - 16px);
   max-height: 360px;
   overflow-y: auto;
   background: var(--mr-bg);
@@ -167,13 +176,19 @@ body {
   border-radius: 9px;
   box-shadow: var(--mr-shadow);
   padding: 6px;
-  z-index: 50;
+  z-index: 90;
 }
 
 .mr-prompt-menu {
-  left: auto;
-  right: 0;
-  width: 310px;
+  width: 300px;
+}
+
+.mr-prompt-menu .mr-menu-snippet {
+  white-space: normal;
+  overflow: visible;
+  text-overflow: unset;
+  line-height: 1.45;
+  margin-top: 2px;
 }
 
 .mr-menu-verify-tool {

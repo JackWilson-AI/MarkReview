@@ -643,8 +643,8 @@ export class MarkReviewPanel {
       </div>
     </div>
     <div class="mr-toolbar-right">
-      <select class="mr-select" id="mr-syntax-select" title="批注写入源码的格式">
-        <option value="span">彩色 span (MPE 兼容)</option>
+      <select class="mr-select" id="mr-syntax-select" title="批注写入源码的格式（彩色 span 兼容 Markdown Preview Enhanced / GitHub）">
+        <option value="span">span (MPE 兼容)</option>
         <option value="blockquote">纯 Markdown 引用</option>
         <option value="criticmarkup">CriticMarkup {>><<}</option>
       </select>

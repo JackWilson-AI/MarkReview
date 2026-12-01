@@ -594,18 +594,61 @@ articleEl.addEventListener("click", (ev) => {
   }
 });
 
+// Viewport-clamped dropdown positioning so menus never clip off-screen in narrow VS Code split panes
+function positionDropdown(
+  trigger: HTMLElement,
+  menu: HTMLElement,
+  preferredWidth: number,
+  align: "left" | "right"
+): void {
+  const vw = window.innerWidth;
+  const vh = window.innerHeight;
+  const pad = 8;
+  const width = Math.max(180, Math.min(preferredWidth, vw - pad * 2));
+  const rect = trigger.getBoundingClientRect();
+  const desiredLeft = align === "right" ? rect.right - width : rect.left;
+  const maxLeft = Math.max(pad, vw - pad - width);
+  const clampedLeft = Math.min(Math.max(pad, desiredLeft), maxLeft);
+  const top = Math.min(rect.bottom + 6, Math.max(pad, vh - 120));
+  const maxH = Math.max(140, vh - top - 12);
+
+  menu.style.width = `${Math.round(width)}px`;
+  menu.style.left = `${Math.round(clampedLeft)}px`;
+  menu.style.top = `${Math.round(top)}px`;
+  menu.style.maxHeight = `${Math.round(maxH)}px`;
+}
+
+function repositionOpenDropdowns(): void {
+  if (!annMenuEl.hidden) {
+    positionDropdown(badgeBtn, annMenuEl, 330, "left");
+  }
+  if (!promptMenuEl.hidden) {
+    positionDropdown(promptMenuBtn, promptMenuEl, 300, "right");
+  }
+}
+
 // Toolbar dropdowns & interactions
 badgeBtn.addEventListener("click", (ev) => {
   ev.stopPropagation();
   promptMenuEl.hidden = true;
-  annMenuEl.hidden = !annMenuEl.hidden;
+  const opening = annMenuEl.hidden;
+  annMenuEl.hidden = !opening;
+  if (opening) {
+    positionDropdown(badgeBtn, annMenuEl, 330, "left");
+  }
 });
 
 promptMenuBtn.addEventListener("click", (ev) => {
   ev.stopPropagation();
   annMenuEl.hidden = true;
-  promptMenuEl.hidden = !promptMenuEl.hidden;
+  const opening = promptMenuEl.hidden;
+  promptMenuEl.hidden = !opening;
+  if (opening) {
+    positionDropdown(promptMenuBtn, promptMenuEl, 300, "right");
+  }
 });
+
+window.addEventListener("resize", repositionOpenDropdowns);
 
 document.addEventListener("click", (ev) => {
   const t = ev.target as HTMLElement;
