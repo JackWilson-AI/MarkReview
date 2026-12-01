@@ -1,8 +1,8 @@
 {
   "name": "markreview",
   "displayName": "MarkReview",
-  "description": "Visual double-click Markdown review & color-coded inline annotations for academic writing and multi-AI (Claude Code / Antigravity / Codex) co-signing. Zero-flicker KaTeX preview, Remote-SSH native.",
-  "version": "0.1.0",
+  "description": "Visual double-click Markdown review, color-coded inline annotations, and formal math verification cards (SymPy / Z3 / Lean 4) for engineering RFCs, research institutes, academic writing, and multi-AI (Claude Code / Antigravity / Cursor / Codex) collaboration.",
+  "version": "0.2.0",
   "publisher": "kb502-lab",
   "repository": {
     "type": "git",
@@ -51,6 +51,14 @@
         "title": "MarkReview: Copy Unresolved Annotations as AI Handoff Prompt"
       },
       {
+        "command": "markreview.copyFormalVerifyPrompt",
+        "title": "MarkReview: Copy Formal Math Verification Prompt (SymPy / Z3 / Lean 4)"
+      },
+      {
+        "command": "markreview.copyAiReviewerPrompt",
+        "title": "MarkReview: Copy AI Reviewer Audit Prompt"
+      },
+      {
         "command": "markreview.exportCleanCopy",
         "title": "MarkReview: Export Clean Copy (Strip All Annotations)"
       }
@@ -75,9 +83,19 @@
           "group": "navigation@2"
         },
         {
-          "command": "markreview.exportCleanCopy",
+          "command": "markreview.copyFormalVerifyPrompt",
           "when": "editorLangId == markdown",
           "group": "navigation@3"
+        },
+        {
+          "command": "markreview.copyAiReviewerPrompt",
+          "when": "editorLangId == markdown",
+          "group": "navigation@4"
+        },
+        {
+          "command": "markreview.exportCleanCopy",
+          "when": "editorLangId == markdown",
+          "group": "navigation@5"
         }
       ]
     },

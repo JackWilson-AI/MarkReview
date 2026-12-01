@@ -38,6 +38,36 @@ test("renderDocumentToBlocks attaches paragraph anchors, renders KaTeX math, and
 
   const mathBlock = res.blocks.find((b) => b.html.includes("mr-math-block"));
   assert.ok(mathBlock, "Expected display math block");
+  assert.equal(mathBlock.hasMath, true, "Display math block should flag hasMath");
+  assert.equal(paraBlock.hasMath, true, "Inline math paragraph should flag hasMath");
+});
+
+test("renderDocumentToBlocks renders formal verify cards with tool and status badges", () => {
+  const md = [
+    "$$",
+    "\\bar{W} = \\frac{\\sum t_i^2}{2 \\sum t_i}",
+    "$$",
+    "",
+    '<span class="mr-ann mr-verify mr-verify-verified" data-mr="verify" data-mr-tool="SymPy+Z3" data-mr-status="verified" style="color: #15803d; font-weight: bold;">[形式化验证｜SymPy+Z3｜已通过：Z3 证明 ∀t_i>0 有 $\\bar{W} \\ge \\bar{t}/2$]</span>',
+    "",
+    '<span class="mr-ann mr-verify mr-verify-failed" data-mr="verify" data-mr-tool="Lean 4" data-mr-status="failed" style="color: #d93025; font-weight: bold;">[形式化验证｜Lean 4｜存疑：反例 t=[1,3]]</span>',
+  ].join("\n");
+
+  const res = renderDocumentToBlocks(md);
+  const annBlocks = res.blocks.filter((b) => b.kind === "annotation");
+  assert.equal(annBlocks.length, 2);
+
+  assert.match(annBlocks[0].html, /mr-tag-verify/);
+  assert.match(annBlocks[0].html, /mr-verify-verified/);
+  assert.match(annBlocks[0].html, /SymPy\+Z3/);
+  assert.match(annBlocks[0].html, /✅ 已通过/);
+  assert.match(annBlocks[0].html, /重验/);
+  assert.match(annBlocks[0].html, /katex/);
+
+  assert.match(annBlocks[1].html, /mr-verify-failed/);
+  assert.match(annBlocks[1].html, /Lean 4/);
+  assert.match(annBlocks[1].html, /❌ 存疑/);
+  assert.match(annBlocks[1].html, /已通过/);
 });
 
 test("incremental block hashes stay identical for untouched blocks and KaTeX cache accelerates long manuscripts", () => {

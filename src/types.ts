@@ -1,8 +1,58 @@
-export type AnnotationTagId = "note" | "fix" | "reviewer" | "approved";
+export type AnnotationTagId = "note" | "fix" | "reviewer" | "approved" | "verify";
 
 export type AnnotationSyntax = "span" | "blockquote" | "criticmarkup";
 
 export type PreviewTheme = "paper" | "vscode";
+
+export type VerifyStatus = "pending" | "verified" | "failed";
+
+export interface VerifyToolPreset {
+  id: string;
+  label: string;
+  hint: string;
+}
+
+export const VERIFY_TOOL_PRESETS: readonly VerifyToolPreset[] = [
+  {
+    id: "SymPy+NumPy",
+    label: "SymPy+NumPy",
+    hint: "符号推导化简 + 数值采样/算例验算（默认推荐）",
+  },
+  {
+    id: "SymPy",
+    label: "SymPy",
+    hint: "纯符号微积分、矩阵与代数等价性验证",
+  },
+  {
+    id: "Z3",
+    label: "Z3",
+    hint: "SMT 求解器：不等式恒成立证明、边界条件与反例搜索",
+  },
+  {
+    id: "Lean 4",
+    label: "Lean 4",
+    hint: "形式化定理证明（严格零 sorry、核对命题等价）",
+  },
+  {
+    id: "Auto",
+    label: "Auto",
+    hint: "由 AI 按公式类型自动选用最佳本地验算工具组合",
+  },
+] as const;
+
+export const VERIFY_STATUS_META: Record<
+  VerifyStatus,
+  { label: string; enLabel: string; icon: string }
+> = {
+  pending: { label: "待验", enLabel: "Pending", icon: "⏳" },
+  verified: { label: "已通过", enLabel: "Verified", icon: "✅" },
+  failed: { label: "存疑", enLabel: "Failed", icon: "❌" },
+};
+
+export interface AnnotationFormatOptions {
+  verifyTool?: string;
+  verifyStatus?: VerifyStatus;
+}
 
 export interface TagPreset {
   id: AnnotationTagId;
@@ -76,6 +126,20 @@ export const TAG_PRESETS: readonly TagPreset[] = [
     resolved: true,
     hint: "双 AI + 人类总主编审定通过",
   },
+  {
+    id: "verify",
+    hotkey: "5",
+    label: "形式化验证",
+    enLabel: "Formal Verify",
+    icon: "🔬",
+    color: "#0f766e",
+    bg: "#f0fdfa",
+    border: "#0d9488",
+    darkColor: "#2dd4bf",
+    darkBg: "rgba(20, 184, 166, 0.14)",
+    resolved: false,
+    hint: "调用 SymPy / Z3 / Lean 4 等工具校验公式推导与数值算例",
+  },
 ] as const;
 
 export const TAG_MAP: Record<AnnotationTagId, TagPreset> = {
@@ -83,6 +147,7 @@ export const TAG_MAP: Record<AnnotationTagId, TagPreset> = {
   fix: TAG_PRESETS[1],
   reviewer: TAG_PRESETS[2],
   approved: TAG_PRESETS[3],
+  verify: TAG_PRESETS[4],
 };
 
 export interface ParsedAnnotation {
@@ -97,6 +162,8 @@ export interface ParsedAnnotation {
   anchor?: string;
   heading?: string;
   targetExcerpt?: string;
+  verifyTool?: string;
+  verifyStatus?: VerifyStatus;
 }
 
 export interface RenderedBlock {
@@ -107,6 +174,7 @@ export interface RenderedBlock {
   lineEnd: number;   // 0-based exclusive
   html: string;
   anchor?: string;
+  hasMath?: boolean;
   annotation?: ParsedAnnotation;
 }
 

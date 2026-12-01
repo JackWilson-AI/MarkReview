@@ -21,13 +21,16 @@ function updateStatusBar(): void {
   }
   const all = extractAnnotations(doc.getText());
   const openCount = all.filter((a) => !a.resolved).length;
+  const openVerifyCount = all.filter(
+    (a) => a.tag === "verify" && !a.resolved
+  ).length;
   statusBarItem.text =
     openCount > 0
       ? `$(comment-discussion) MarkReview: ${openCount} 待处理`
       : `$(comment-discussion) MarkReview`;
   statusBarItem.tooltip =
     openCount > 0
-      ? `当前文档有 ${openCount} 条未解决批注（共 ${all.length} 条），点击打开 MarkReview 审阅预览`
+      ? `当前文档有 ${openCount} 条未解决批注${openVerifyCount > 0 ? `（含 ${openVerifyCount} 条公式待验/存疑）` : ""}（共 ${all.length} 条），点击打开 MarkReview 审阅预览`
       : `点击打开 MarkReview 审阅预览（Ctrl+Alt+R）`;
   statusBarItem.show();
 }
@@ -68,6 +71,34 @@ export function activate(context: vscode.ExtensionContext): void {
     }
   );
 
+  const copyVerifyPromptCmd = vscode.commands.registerCommand(
+    "markreview.copyFormalVerifyPrompt",
+    async () => {
+      const doc = getTargetMarkdownDocument();
+      if (!doc) {
+        void vscode.window.showWarningMessage(
+          "MarkReview：请先打开一个 Markdown (.md) 文件。"
+        );
+        return;
+      }
+      await MarkReviewPanel.copyFormalVerifyPromptForDocument(doc);
+    }
+  );
+
+  const copyReviewerPromptCmd = vscode.commands.registerCommand(
+    "markreview.copyAiReviewerPrompt",
+    async () => {
+      const doc = getTargetMarkdownDocument();
+      if (!doc) {
+        void vscode.window.showWarningMessage(
+          "MarkReview：请先打开一个 Markdown (.md) 文件。"
+        );
+        return;
+      }
+      await MarkReviewPanel.copyAiReviewerPromptForDocument(doc);
+    }
+  );
+
   const exportCleanCmd = vscode.commands.registerCommand(
     "markreview.exportCleanCopy",
     async () => {
@@ -91,6 +122,8 @@ export function activate(context: vscode.ExtensionContext): void {
   context.subscriptions.push(
     openCmd,
     copyPromptCmd,
+    copyVerifyPromptCmd,
+    copyReviewerPromptCmd,
     exportCleanCmd,
     vscode.window.onDidChangeActiveTextEditor(() => updateStatusBar()),
     vscode.workspace.onDidChangeTextDocument((ev) => {

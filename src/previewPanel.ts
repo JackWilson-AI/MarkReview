@@ -3,6 +3,8 @@ import path from "node:path";
 import * as vscode from "vscode";
 import {
   buildAiHandoffPrompt,
+  buildAiReviewerPrompt,
+  buildFormalVerifyPrompt,
   buildInsertionSnippet,
   formatAnnotation,
   stripAllAnnotations,
@@ -15,6 +17,9 @@ import {
   PreviewConfig,
   PreviewTheme,
   TAG_PRESETS,
+  VERIFY_STATUS_META,
+  VERIFY_TOOL_PRESETS,
+  VerifyStatus,
 } from "./types";
 
 function getPreviewConfig(): PreviewConfig {
@@ -264,10 +269,17 @@ export class MarkReviewPanel {
         const afterLineEnd = Number(msg.afterLineEnd);
         const tag = (msg.tag as AnnotationTagId) || "note";
         const text = String(msg.text ?? "").trim();
+        const verifyTool =
+          typeof msg.verifyTool === "string" ? msg.verifyTool : undefined;
+        const verifyStatus =
+          (msg.verifyStatus as VerifyStatus | undefined) ?? undefined;
         if (!text || !Number.isFinite(afterLineEnd)) return;
 
         const syntax = getPreviewConfig().syntax;
-        const formatted = formatAnnotation(tag, text, syntax);
+        const formatted = formatAnnotation(tag, text, syntax, {
+          verifyTool,
+          verifyStatus,
+        });
         const lines = this.document.getText().replace(/\r\n/g, "\n").split("\n");
         const ins = buildInsertionSnippet(lines, afterLineEnd, formatted);
 
@@ -290,6 +302,10 @@ export class MarkReviewPanel {
         const lineEnd = Number(msg.lineEnd);
         const tag = (msg.tag as AnnotationTagId) || "note";
         const text = String(msg.text ?? "").trim();
+        const verifyTool =
+          typeof msg.verifyTool === "string" ? msg.verifyTool : undefined;
+        const verifyStatus =
+          (msg.verifyStatus as VerifyStatus | undefined) ?? undefined;
         if (
           !text ||
           !Number.isFinite(lineStart) ||
@@ -302,7 +318,10 @@ export class MarkReviewPanel {
         }
 
         const syntax = getPreviewConfig().syntax;
-        const formatted = formatAnnotation(tag, text, syntax);
+        const formatted = formatAnnotation(tag, text, syntax, {
+          verifyTool,
+          verifyStatus,
+        });
         const endLineText = this.document.lineAt(lineEnd - 1).text;
         const range = new vscode.Range(
           new vscode.Position(lineStart, 0),
@@ -324,6 +343,10 @@ export class MarkReviewPanel {
         const lineEnd = Number(msg.lineEnd);
         const currentTag = (msg.currentTag as AnnotationTagId) || "note";
         const text = String(msg.text ?? "").trim();
+        const verifyTool =
+          typeof msg.verifyTool === "string" ? msg.verifyTool : undefined;
+        const currentVerifyStatus =
+          (msg.verifyStatus as VerifyStatus | undefined) ?? "pending";
         if (
           !Number.isFinite(lineStart) ||
           !Number.isFinite(lineEnd) ||
@@ -333,10 +356,20 @@ export class MarkReviewPanel {
         ) {
           return;
         }
-        const nextTag: AnnotationTagId =
-          currentTag === "approved" ? "note" : "approved";
         const syntax = getPreviewConfig().syntax;
-        const formatted = formatAnnotation(nextTag, text, syntax);
+        let formatted: string;
+        if (currentTag === "verify") {
+          const nextStatus: VerifyStatus =
+            currentVerifyStatus === "verified" ? "pending" : "verified";
+          formatted = formatAnnotation("verify", text, syntax, {
+            verifyTool: verifyTool ?? "SymPy+NumPy",
+            verifyStatus: nextStatus,
+          });
+        } else {
+          const nextTag: AnnotationTagId =
+            currentTag === "approved" ? "note" : "approved";
+          formatted = formatAnnotation(nextTag, text, syntax);
+        }
         const endLineText = this.document.lineAt(lineEnd - 1).text;
         const range = new vscode.Range(
           new vscode.Position(lineStart, 0),
@@ -445,6 +478,16 @@ export class MarkReviewPanel {
         break;
       }
 
+      case "copyFormalVerifyPrompt": {
+        await MarkReviewPanel.copyFormalVerifyPromptForDocument(this.document);
+        break;
+      }
+
+      case "copyAiReviewerPrompt": {
+        await MarkReviewPanel.copyAiReviewerPromptForDocument(this.document);
+        break;
+      }
+
       case "exportCleanCopy": {
         await MarkReviewPanel.exportCleanCopyForDocument(this.document);
         break;
@@ -483,7 +526,45 @@ export class MarkReviewPanel {
     }
     await vscode.env.clipboard.writeText(prompt);
     void vscode.window.showInformationMessage(
-      `MarkReview：已复制 ${count} 条待处理批注的双签审稿 Prompt，可直接粘贴给 Claude Code / Antigravity！`
+      `MarkReview：已复制 ${count} 条待处理批注/验算的双签 Prompt，可直接粘贴给 Claude Code / Antigravity / Cursor / Codex！`
+    );
+  }
+
+  public static async copyFormalVerifyPromptForDocument(
+    document: vscode.TextDocument
+  ): Promise<void> {
+    const fileName = path.basename(document.fileName);
+    const syntax = getPreviewConfig().syntax;
+    const { prompt, count, mode } = buildFormalVerifyPrompt(
+      document.getText(),
+      fileName,
+      syntax
+    );
+    await vscode.env.clipboard.writeText(prompt);
+    if (mode === "targeted") {
+      void vscode.window.showInformationMessage(
+        `MarkReview：已复制 ${count} 条「🔬 形式化验证」Prompt（强制调用 SymPy / Z3 / Lean 4 实测并回写），请直接粘贴给终端 AI Agent！`
+      );
+    } else {
+      void vscode.window.showInformationMessage(
+        `MarkReview：当前暂无待验卡片，已复制「🔬 全文公式形式化验算」Prompt，粘贴给 AI Agent 即可通扫并回写验算卡片！`
+      );
+    }
+  }
+
+  public static async copyAiReviewerPromptForDocument(
+    document: vscode.TextDocument
+  ): Promise<void> {
+    const fileName = path.basename(document.fileName);
+    const syntax = getPreviewConfig().syntax;
+    const { prompt } = buildAiReviewerPrompt(
+      document.getText(),
+      fileName,
+      syntax
+    );
+    await vscode.env.clipboard.writeText(prompt);
+    void vscode.window.showInformationMessage(
+      `MarkReview：已复制「🟣 AI 审稿人通读」Prompt，粘贴给 Claude Code / Antigravity / Cursor / Codex 即可自动在薄弱段落下方写入紫色审稿卡片！`
     );
   }
 
@@ -536,6 +617,8 @@ export class MarkReviewPanel {
     );
 
     const presetsJson = JSON.stringify(TAG_PRESETS).replace(/</g, "\\u003c");
+    const verifyToolsJson = JSON.stringify(VERIFY_TOOL_PRESETS).replace(/</g, "\\u003c");
+    const verifyStatusJson = JSON.stringify(VERIFY_STATUS_META).replace(/</g, "\\u003c");
 
     return `<!DOCTYPE html>
 <html lang="zh-CN">
@@ -553,7 +636,7 @@ export class MarkReviewPanel {
       <span class="mr-brand" title="双击任意段落添加批注">MarkReview</span>
       <span class="mr-filename" id="mr-filename"></span>
       <div class="mr-dropdown-wrap">
-        <button class="mr-pill-btn mr-badge-btn" id="mr-badge-btn" title="查看并跳转至所有批注">
+        <button class="mr-pill-btn mr-badge-btn" id="mr-badge-btn" title="查看并跳转至所有批注与验算卡片">
           待处理 <strong id="mr-open-count">0</strong>
         </button>
         <div class="mr-dropdown-menu" id="mr-ann-menu" hidden></div>
@@ -565,8 +648,24 @@ export class MarkReviewPanel {
         <option value="blockquote">纯 Markdown 引用</option>
         <option value="criticmarkup">CriticMarkup {>><<}</option>
       </select>
-      <button class="mr-tool-btn" id="mr-copy-prompt-btn" title="复制全部未处理批注为双 AI 审稿交接 Prompt">📋 双签 Prompt</button>
-      <button class="mr-tool-btn" id="mr-export-clean-btn" title="剥离全部批注导出纯净稿件（防漏进 IEEE LaTeX）">🧹 导出纯净稿</button>
+      <div class="mr-dropdown-wrap mr-prompt-wrap">
+        <button class="mr-tool-btn mr-prompt-btn" id="mr-prompt-menu-btn" title="一键复制面向 Claude Code / Antigravity / Cursor / Codex 的结构化协作 Prompt">📋 AI Prompt ▾</button>
+        <div class="mr-dropdown-menu mr-prompt-menu" id="mr-prompt-menu" hidden>
+          <button type="button" class="mr-menu-item" id="mr-copy-prompt-item">
+            <div class="mr-menu-item-top"><span class="mr-menu-tag">📋 双签批注处理 Prompt</span></div>
+            <div class="mr-menu-snippet">汇总全文待处理批注与待验公式，交由 AI 逐条处理</div>
+          </button>
+          <button type="button" class="mr-menu-item" id="mr-copy-verify-item">
+            <div class="mr-menu-item-top"><span class="mr-menu-tag">🔬 公式形式化验算 Prompt</span></div>
+            <div class="mr-menu-snippet">约束 AI 调本地 SymPy / Z3 / Lean 4 实测并回写验算卡片</div>
+          </button>
+          <button type="button" class="mr-menu-item" id="mr-copy-reviewer-item">
+            <div class="mr-menu-item-top"><span class="mr-menu-tag">🟣 AI 审稿人通读 Prompt</span></div>
+            <div class="mr-menu-snippet">让 AI 扮演顶刊审稿人通读全文，直接写入紫色审稿卡片</div>
+          </button>
+        </div>
+      </div>
+      <button class="mr-tool-btn" id="mr-export-clean-btn" title="剥离全部批注与验算卡片导出纯净稿件">🧹 导出纯净稿</button>
       <button class="mr-tool-btn mr-icon-btn" id="mr-theme-btn" title="切换论文白纸 / 跟随深色">☀️</button>
     </div>
   </header>
@@ -574,11 +673,11 @@ export class MarkReviewPanel {
   <main class="mr-scroll-root" id="mr-scroll-root">
     <article class="mr-article" id="mr-article"></article>
     <footer class="mr-footer-hint" id="mr-footer-hint">
-      💡 双击任意段落即可在段末插入彩色批注（<code>Ctrl+Enter</code> 保存，<code>Ctrl+Z</code> 可撤回）
+      💡 双击任意段落添加批注（<code>Alt+1~5</code> 切换标签，<code>Ctrl+Enter</code> 保存，<code>Ctrl+Z</code> 撤回）· 公式块悬停可一键发起 <code>🔬 验算</code>
     </footer>
   </main>
 
-  <script nonce="${nonce}">window.__MR_TAG_PRESETS__ = ${presetsJson};</script>
+  <script nonce="${nonce}">window.__MR_TAG_PRESETS__ = ${presetsJson}; window.__MR_VERIFY_TOOLS__ = ${verifyToolsJson}; window.__MR_VERIFY_STATUS__ = ${verifyStatusJson};</script>
   <script nonce="${nonce}" src="${scriptUri}"></script>
 </body>
 </html>`;

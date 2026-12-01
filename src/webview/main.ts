@@ -5,6 +5,8 @@ import type {
   PreviewTheme,
   RenderedBlock,
   TagPreset,
+  VerifyStatus,
+  VerifyToolPreset,
 } from "../types";
 
 declare function acquireVsCodeApi(): {
@@ -16,11 +18,24 @@ declare function acquireVsCodeApi(): {
 declare global {
   interface Window {
     __MR_TAG_PRESETS__: TagPreset[];
+    __MR_VERIFY_TOOLS__: VerifyToolPreset[];
+    __MR_VERIFY_STATUS__: Record<
+      VerifyStatus,
+      { label: string; enLabel: string; icon: string }
+    >;
   }
 }
 
 const vscode = acquireVsCodeApi();
 const TAG_PRESETS: TagPreset[] = window.__MR_TAG_PRESETS__ ?? [];
+const VERIFY_TOOLS: VerifyToolPreset[] = window.__MR_VERIFY_TOOLS__ ?? [];
+const VERIFY_STATUS_META = window.__MR_VERIFY_STATUS__ ?? {
+  pending: { label: "待验", enLabel: "Pending", icon: "⏳" },
+  verified: { label: "已通过", enLabel: "Verified", icon: "✅" },
+  failed: { label: "存疑", enLabel: "Failed", icon: "❌" },
+};
+
+const DEFAULT_VERIFY_TEXT = "验证上述公式推导、边界条件与数值算例";
 
 const articleEl = document.getElementById("mr-article") as HTMLElement;
 const scrollRootEl = document.getElementById("mr-scroll-root") as HTMLElement;
@@ -29,7 +44,11 @@ const openCountEl = document.getElementById("mr-open-count") as HTMLElement;
 const badgeBtn = document.getElementById("mr-badge-btn") as HTMLButtonElement;
 const annMenuEl = document.getElementById("mr-ann-menu") as HTMLElement;
 const syntaxSelect = document.getElementById("mr-syntax-select") as HTMLSelectElement;
-const copyPromptBtn = document.getElementById("mr-copy-prompt-btn") as HTMLButtonElement;
+const promptMenuBtn = document.getElementById("mr-prompt-menu-btn") as HTMLButtonElement;
+const promptMenuEl = document.getElementById("mr-prompt-menu") as HTMLElement;
+const copyPromptItem = document.getElementById("mr-copy-prompt-item") as HTMLButtonElement;
+const copyVerifyItem = document.getElementById("mr-copy-verify-item") as HTMLButtonElement;
+const copyReviewerItem = document.getElementById("mr-copy-reviewer-item") as HTMLButtonElement;
 const exportCleanBtn = document.getElementById("mr-export-clean-btn") as HTMLButtonElement;
 const themeBtn = document.getElementById("mr-theme-btn") as HTMLButtonElement;
 
@@ -38,7 +57,7 @@ let latestTheme: PreviewTheme = "paper";
 let suppressScrollSyncUntil = 0;
 let scrollRaf = 0;
 
-// Currently active inline composer DOM node (preserved across incremental updates if possible)
+// Currently active inline composer DOM node
 let activeComposerEl: HTMLElement | null = null;
 
 function closeComposer(): void {
@@ -58,6 +77,8 @@ interface ComposerOptions {
   anchorEl: HTMLElement;
   afterLineEnd?: number;
   annotation?: ParsedAnnotation;
+  defaultTag?: AnnotationTagId;
+  defaultVerifyTool?: string;
 }
 
 function openInlineComposer(opts: ComposerOptions): void {
@@ -66,7 +87,12 @@ function openInlineComposer(opts: ComposerOptions): void {
   // Clear accidental text selection from double-click
   window.getSelection()?.removeAllRanges();
 
-  let selectedTag: AnnotationTagId = opts.annotation?.tag ?? "note";
+  let selectedTag: AnnotationTagId =
+    opts.annotation?.tag ?? opts.defaultTag ?? "note";
+  let selectedTool: string =
+    opts.annotation?.verifyTool ?? opts.defaultVerifyTool ?? "SymPy+NumPy";
+  let selectedStatus: VerifyStatus =
+    opts.annotation?.verifyStatus ?? "pending";
   const initialText = opts.annotation?.text ?? "";
 
   const box = document.createElement("div");
@@ -79,14 +105,111 @@ function openInlineComposer(opts: ComposerOptions): void {
   const hintSpan = document.createElement("span");
   hintSpan.className = "mr-composer-hint";
 
+  // Verify sub-bar: tool badge pills + status selector (shown only when tag === "verify")
+  const verifyBar = document.createElement("div");
+  verifyBar.className = "mr-verify-bar";
+
+  const toolRow = document.createElement("div");
+  toolRow.className = "mr-verify-row";
+  const toolTitle = document.createElement("span");
+  toolTitle.className = "mr-verify-row-label";
+  toolTitle.textContent = "验算工具：";
+  toolRow.appendChild(toolTitle);
+
+  const toolButtons = new Map<string, HTMLButtonElement>();
+  const toolList: VerifyToolPreset[] = [...VERIFY_TOOLS];
+  if (selectedTool && !toolList.some((t) => t.id === selectedTool)) {
+    toolList.unshift({
+      id: selectedTool,
+      label: selectedTool,
+      hint: "当前卡片使用的自定义验算工具组合",
+    });
+  }
+
+  const updateToolVisual = (nextTool: string) => {
+    selectedTool = nextTool;
+    for (const [id, btn] of toolButtons.entries()) {
+      btn.classList.toggle("is-active", id === nextTool);
+    }
+    if (selectedTag === "verify") {
+      const tp = toolList.find((t) => t.id === nextTool);
+      if (tp) {
+        hintSpan.textContent = `🔬 ${tp.label}：${tp.hint}`;
+      }
+    }
+  };
+
+  for (const tp of toolList) {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "mr-tool-pill";
+    btn.textContent = tp.label;
+    btn.title = tp.hint;
+    btn.addEventListener("click", () => {
+      updateToolVisual(tp.id);
+      textarea.focus();
+    });
+    toolButtons.set(tp.id, btn);
+    toolRow.appendChild(btn);
+  }
+  verifyBar.appendChild(toolRow);
+
+  // Status selector row (especially handy when editing an existing verify card)
+  const statusRow = document.createElement("div");
+  statusRow.className = "mr-verify-row";
+  const statusTitle = document.createElement("span");
+  statusTitle.className = "mr-verify-row-label";
+  statusTitle.textContent = "验证状态：";
+  statusRow.appendChild(statusTitle);
+
+  const statusButtons = new Map<VerifyStatus, HTMLButtonElement>();
+  const updateStatusVisual = (nextStatus: VerifyStatus) => {
+    selectedStatus = nextStatus;
+    for (const [st, btn] of statusButtons.entries()) {
+      btn.classList.toggle("is-active", st === nextStatus);
+    }
+  };
+
+  (["pending", "verified", "failed"] as VerifyStatus[]).forEach((st) => {
+    const meta = VERIFY_STATUS_META[st];
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = `mr-status-pill mr-sp-${st}`;
+    btn.textContent = `${meta.icon} ${meta.label}`;
+    btn.addEventListener("click", () => {
+      updateStatusVisual(st);
+      textarea.focus();
+    });
+    statusButtons.set(st, btn);
+    statusRow.appendChild(btn);
+  });
+  if (opts.mode === "edit") {
+    verifyBar.appendChild(statusRow);
+  }
+
+  const textarea = document.createElement("textarea");
+  textarea.className = "mr-composer-input";
+  textarea.value = initialText;
+  textarea.rows = 3;
+
   const updateTagVisual = (nextTag: AnnotationTagId) => {
     selectedTag = nextTag;
     box.className = `mr-composer mr-composer-${nextTag}`;
     for (const [id, btn] of tagButtons.entries()) {
       btn.classList.toggle("is-active", id === nextTag);
     }
-    const preset = TAG_PRESETS.find((p) => p.id === nextTag);
-    hintSpan.textContent = preset?.hint ?? "";
+    const isVerify = nextTag === "verify";
+    verifyBar.hidden = !isVerify;
+    if (isVerify) {
+      textarea.placeholder = `描述需验证的推导/不等式/边界条件…（直接按 Ctrl+Enter 将写入默认指令「${DEFAULT_VERIFY_TEXT}」）`;
+      updateToolVisual(selectedTool);
+      updateStatusVisual(selectedStatus);
+    } else {
+      textarea.placeholder =
+        "输入批注内容…（Ctrl+Enter 写入左侧源码，Esc 取消，Alt+1~5 切换颜色标签）";
+      const preset = TAG_PRESETS.find((p) => p.id === nextTag);
+      hintSpan.textContent = preset?.hint ?? "";
+    }
   };
 
   for (const preset of TAG_PRESETS) {
@@ -102,12 +225,6 @@ function openInlineComposer(opts: ComposerOptions): void {
     tagButtons.set(preset.id, btn);
     tagBar.appendChild(btn);
   }
-
-  const textarea = document.createElement("textarea");
-  textarea.className = "mr-composer-input";
-  textarea.placeholder = "输入批注内容…（Ctrl+Enter 写入左侧源码，Esc 取消，Alt+1~4 切换颜色标签）";
-  textarea.value = initialText;
-  textarea.rows = 3;
 
   const footer = document.createElement("div");
   footer.className = "mr-composer-footer";
@@ -125,14 +242,22 @@ function openInlineComposer(opts: ComposerOptions): void {
   const submitBtn = document.createElement("button");
   submitBtn.type = "button";
   submitBtn.className = "mr-btn-primary";
-  submitBtn.textContent = opts.mode === "edit" ? "保存修改 (Ctrl+Enter)" : "写入源码 (Ctrl+Enter)";
+  submitBtn.textContent =
+    opts.mode === "edit" ? "保存修改 (Ctrl+Enter)" : "写入源码 (Ctrl+Enter)";
 
   const submit = () => {
-    const val = textarea.value.trim();
+    let val = textarea.value.trim();
+    if (!val && selectedTag === "verify" && opts.mode === "add") {
+      val = DEFAULT_VERIFY_TEXT;
+    }
     if (!val) {
       textarea.focus();
       return;
     }
+    const extra =
+      selectedTag === "verify"
+        ? { verifyTool: selectedTool, verifyStatus: selectedStatus }
+        : {};
     if (opts.mode === "edit" && opts.annotation) {
       vscode.postMessage({
         type: "updateAnnotation",
@@ -140,6 +265,7 @@ function openInlineComposer(opts: ComposerOptions): void {
         lineEnd: opts.annotation.lineEnd,
         tag: selectedTag,
         text: val,
+        ...extra,
       });
     } else {
       vscode.postMessage({
@@ -147,6 +273,7 @@ function openInlineComposer(opts: ComposerOptions): void {
         afterLineEnd: opts.afterLineEnd,
         tag: selectedTag,
         text: val,
+        ...extra,
       });
     }
     closeComposer();
@@ -180,6 +307,7 @@ function openInlineComposer(opts: ComposerOptions): void {
   footer.appendChild(btnGroup);
 
   box.appendChild(tagBar);
+  box.appendChild(verifyBar);
   box.appendChild(textarea);
   box.appendChild(footer);
 
@@ -203,7 +331,7 @@ function createBlockElement(block: RenderedBlock): HTMLElement {
 }
 
 function applyBlockContent(el: HTMLElement, block: RenderedBlock): void {
-  el.className = `mr-block mr-kind-${block.kind}`;
+  el.className = `mr-block mr-kind-${block.kind}${block.hasMath ? " mr-has-math" : ""}`;
   el.dataset.key = block.key;
   el.dataset.hash = block.hash;
   el.dataset.kind = block.kind;
@@ -219,9 +347,15 @@ function applyBlockContent(el: HTMLElement, block: RenderedBlock): void {
     const anchorHtml = block.anchor
       ? `<div class="mr-block-anchor">${escapeHtml(block.anchor)}</div>`
       : "";
+    const verifyBtnHtml = block.hasMath
+      ? `<button type="button" class="mr-hover-btn mr-hover-verify" title="对该公式发起形式化验证（SymPy / Z3 / Lean 4）">🔬 验算</button>`
+      : "";
     el.innerHTML =
       `${anchorHtml}` +
-      `<button type="button" class="mr-hover-add" title="在此段落下方添加彩色批注（也可直接双击段落）">✎ 批注</button>` +
+      `<div class="mr-hover-actions">` +
+      verifyBtnHtml +
+      `<button type="button" class="mr-hover-btn mr-hover-add" title="在此段落下方添加彩色批注（也可直接双击段落）">✎ 批注</button>` +
+      `</div>` +
       `<div class="mr-block-body">${block.html}</div>`;
   } else {
     el.innerHTML = block.html;
@@ -240,7 +374,6 @@ function escapeHtml(s: string): string {
  * Unchanged blocks incur 0 innerHTML writes, preserving scroll position & math layout.
  */
 function patchBlocks(blocks: RenderedBlock[]): void {
-  // Temporarily detach active composer only if its parent gets removed; usually keep inline
   const existingBlocks = Array.from(
     articleEl.querySelectorAll<HTMLElement>(":scope > .mr-block")
   );
@@ -250,7 +383,6 @@ function patchBlocks(blocks: RenderedBlock[]): void {
     const el = existingBlocks[i];
     const blk = blocks[i];
     if (el.dataset.hash === blk.hash && el.dataset.kind === blk.kind) {
-      // Exact content match — zero DOM repaint! Just refresh line metadata if lines shifted.
       el.dataset.key = blk.key;
       el.dataset.lineStart = String(blk.lineStart);
       el.dataset.lineEnd = String(blk.lineEnd);
@@ -281,7 +413,7 @@ function renderAnnotationDropdown(annotations: ParsedAnnotation[]): void {
   badgeBtn.classList.toggle("has-open", openCount > 0);
 
   if (annotations.length === 0) {
-    annMenuEl.innerHTML = `<div class="mr-menu-empty">暂无批注 — 双击任意段落即可添加</div>`;
+    annMenuEl.innerHTML = `<div class="mr-menu-empty">暂无批注 — 双击任意段落或点击公式「🔬 验算」即可添加</div>`;
     return;
   }
 
@@ -293,9 +425,19 @@ function renderAnnotationDropdown(annotations: ParsedAnnotation[]): void {
     item.className = `mr-menu-item${ann.resolved ? " is-resolved" : ""}`;
     const meta = [ann.anchor, `L${ann.lineStart + 1}`].filter(Boolean).join(" · ");
     const snippet = ann.text.length > 48 ? ann.text.slice(0, 46) + "…" : ann.text;
+
+    let extraPill = "";
+    if (ann.tag === "verify") {
+      const st = ann.verifyStatus ?? "pending";
+      const stMeta = VERIFY_STATUS_META[st];
+      extraPill =
+        ` <span class="mr-menu-verify-tool">${escapeHtml(ann.verifyTool || "Auto")}</span>` +
+        ` <span class="mr-menu-verify-status mr-vs-${st}">${stMeta.icon} ${escapeHtml(stMeta.label)}</span>`;
+    }
+
     item.innerHTML =
       `<div class="mr-menu-item-top">` +
-      `<span class="mr-menu-tag">${preset.icon} ${escapeHtml(ann.label)}</span>` +
+      `<span class="mr-menu-tag">${preset.icon} ${escapeHtml(ann.label)}${extraPill}</span>` +
       `<span class="mr-menu-meta">${escapeHtml(meta)}</span>` +
       `</div>` +
       `<div class="mr-menu-snippet">${escapeHtml(snippet)}</div>`;
@@ -324,7 +466,10 @@ function jumpToLine(targetLine: number, highlight = false): void {
   }
   if (!best) return;
   suppressScrollSyncUntil = Date.now() + 300;
-  best.scrollIntoView({ behavior: highlight ? "smooth" : "auto", block: highlight ? "center" : "start" });
+  best.scrollIntoView({
+    behavior: highlight ? "smooth" : "auto",
+    block: highlight ? "center" : "start",
+  });
   if (highlight) {
     best.classList.remove("mr-flash");
     void best.offsetWidth;
@@ -349,10 +494,13 @@ articleEl.addEventListener("dblclick", (ev) => {
   if (kind === "content") {
     ev.preventDefault();
     const afterLineEnd = Number(blockEl.dataset.lineEnd ?? 1);
+    // Double-clicking directly inside a display math block defaults to Formal Verify
+    const clickedDisplayMath = Boolean(target.closest(".mr-math-block"));
     openInlineComposer({
       mode: "add",
       anchorEl: blockEl,
       afterLineEnd,
+      defaultTag: clickedDisplayMath ? "verify" : "note",
     });
   } else if (kind === "annotation") {
     ev.preventDefault();
@@ -371,7 +519,23 @@ articleEl.addEventListener("click", (ev) => {
   const target = ev.target as HTMLElement | null;
   if (!target) return;
 
-  // Hover "+ 批注" button on content paragraphs
+  // Hover "🔬 验算" button on math blocks
+  const verifyBtn = target.closest<HTMLButtonElement>(".mr-hover-verify");
+  if (verifyBtn) {
+    const blockEl = verifyBtn.closest<HTMLElement>(".mr-block");
+    if (blockEl) {
+      openInlineComposer({
+        mode: "add",
+        anchorEl: blockEl,
+        afterLineEnd: Number(blockEl.dataset.lineEnd ?? 1),
+        defaultTag: "verify",
+        defaultVerifyTool: "SymPy+NumPy",
+      });
+    }
+    return;
+  }
+
+  // Hover "✎ 批注" button on content paragraphs
   const hoverBtn = target.closest<HTMLButtonElement>(".mr-hover-add");
   if (hoverBtn) {
     const blockEl = hoverBtn.closest<HTMLElement>(".mr-block");
@@ -403,6 +567,8 @@ articleEl.addEventListener("click", (ev) => {
         lineEnd: ann.lineEnd,
         currentTag: ann.tag,
         text: ann.text,
+        verifyTool: ann.verifyTool,
+        verifyStatus: ann.verifyStatus,
       });
     } else if (action === "delete") {
       closeComposer();
@@ -428,22 +594,46 @@ articleEl.addEventListener("click", (ev) => {
   }
 });
 
-// Toolbar interactions
+// Toolbar dropdowns & interactions
 badgeBtn.addEventListener("click", (ev) => {
   ev.stopPropagation();
+  promptMenuEl.hidden = true;
   annMenuEl.hidden = !annMenuEl.hidden;
 });
+
+promptMenuBtn.addEventListener("click", (ev) => {
+  ev.stopPropagation();
+  annMenuEl.hidden = true;
+  promptMenuEl.hidden = !promptMenuEl.hidden;
+});
+
 document.addEventListener("click", (ev) => {
-  if (!annMenuEl.hidden && !(ev.target as HTMLElement).closest(".mr-dropdown-wrap")) {
+  const t = ev.target as HTMLElement;
+  if (!annMenuEl.hidden && !t.closest(".mr-dropdown-wrap")) {
     annMenuEl.hidden = true;
   }
+  if (!promptMenuEl.hidden && !t.closest(".mr-prompt-wrap")) {
+    promptMenuEl.hidden = true;
+  }
+});
+
+copyPromptItem.addEventListener("click", () => {
+  promptMenuEl.hidden = true;
+  vscode.postMessage({ type: "copyAiPrompt" });
+});
+
+copyVerifyItem.addEventListener("click", () => {
+  promptMenuEl.hidden = true;
+  vscode.postMessage({ type: "copyFormalVerifyPrompt" });
+});
+
+copyReviewerItem.addEventListener("click", () => {
+  promptMenuEl.hidden = true;
+  vscode.postMessage({ type: "copyAiReviewerPrompt" });
 });
 
 syntaxSelect.addEventListener("change", () => {
   vscode.postMessage({ type: "setSyntax", syntax: syntaxSelect.value });
-});
-copyPromptBtn.addEventListener("click", () => {
-  vscode.postMessage({ type: "copyAiPrompt" });
 });
 exportCleanBtn.addEventListener("click", () => {
   vscode.postMessage({ type: "exportCleanCopy" });

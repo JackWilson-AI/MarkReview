@@ -7,7 +7,7 @@ import {
   extractAnchorFromLine,
   extractAnnotations,
 } from "./annotationCodec";
-import { ParsedAnnotation, RenderedBlock, TAG_MAP } from "./types";
+import { ParsedAnnotation, RenderedBlock, TAG_MAP, VERIFY_STATUS_META } from "./types";
 
 // Bounded KaTeX memoization cache for 60fps re-renders on formula-heavy academic manuscripts
 const KATEX_CACHE_MAX = 2500;
@@ -255,19 +255,49 @@ function renderAnnotationCardHtml(ann: ParsedAnnotation): string {
     .replace(/\n/g, "<br>");
 
   const resolvedClass = ann.resolved ? " is-resolved" : "";
+  const verifyStatus = ann.tag === "verify" ? ann.verifyStatus ?? "pending" : undefined;
+  const verifyStatusClass = verifyStatus ? ` mr-verify-${verifyStatus}` : "";
   const anchorPill = ann.anchor
     ? `<span class="mr-ann-anchor" title="段落锚点">${escapeHtml(ann.anchor)}</span>`
     : "";
 
+  let verifyBadges = "";
+  if (ann.tag === "verify") {
+    const toolLabel = ann.verifyTool || "Auto";
+    const statusKey = verifyStatus ?? "pending";
+    const statusMeta = VERIFY_STATUS_META[statusKey];
+    verifyBadges =
+      `<span class="mr-verify-tool" title="形式化验证工具">${escapeHtml(toolLabel)}</span>` +
+      `<span class="mr-verify-status mr-vs-${statusKey}" title="验证状态">${statusMeta.icon} ${escapeHtml(statusMeta.label)}</span>`;
+  }
+
+  const toggleTitle =
+    ann.tag === "verify"
+      ? ann.resolved
+        ? "重置为待验证"
+        : "标记为已通过"
+      : ann.resolved
+        ? "重新打开"
+        : "标记已双签确认";
+  const toggleText =
+    ann.tag === "verify"
+      ? ann.resolved
+        ? "重验"
+        : "已通过"
+      : ann.resolved
+        ? "重开"
+        : "已确认";
+
   return (
-    `<div class="mr-ann-card mr-tag-${preset.id}${resolvedClass}" data-ann-id="${escapeHtml(ann.id)}" data-tag="${preset.id}">` +
+    `<div class="mr-ann-card mr-tag-${preset.id}${verifyStatusClass}${resolvedClass}" data-ann-id="${escapeHtml(ann.id)}" data-tag="${preset.id}">` +
     `<div class="mr-ann-header">` +
     `<span class="mr-ann-badge">${preset.icon} ${escapeHtml(ann.label)}</span>` +
+    verifyBadges +
     anchorPill +
     `<span class="mr-ann-line">L${ann.lineStart + 1}</span>` +
     `<div class="mr-ann-actions">` +
     `<button class="mr-act-btn" data-action="edit" title="编辑批注">编辑</button>` +
-    `<button class="mr-act-btn" data-action="toggle-resolve" title="${ann.resolved ? "重新打开" : "标记已双签确认"}">${ann.resolved ? "重开" : "已确认"}</button>` +
+    `<button class="mr-act-btn" data-action="toggle-resolve" title="${toggleTitle}">${toggleText}</button>` +
     `<button class="mr-act-btn mr-act-danger" data-action="delete" title="删除批注">删除</button>` +
     `</div>` +
     `</div>` +
@@ -353,15 +383,18 @@ function renderMarkdownSegment(
 
     const attachedAnchor = pendingAnchor;
     pendingAnchor = undefined;
+    const hasMath =
+      html.includes("mr-math-block") || html.includes('class="katex"');
 
     blocks.push({
       key: `blk-${lineStart}`,
-      hash: fnv1aHash(`c|${attachedAnchor ?? ""}|${html}`),
+      hash: fnv1aHash(`c|${attachedAnchor ?? ""}|${hasMath ? "m" : ""}|${html}`),
       kind: "content",
       lineStart,
       lineEnd,
       html,
       anchor: attachedAnchor,
+      hasMath,
     });
   }
 
@@ -396,7 +429,9 @@ export function renderDocumentToBlocks(markdown: string): {
     const cardHtml = renderAnnotationCardHtml(ann);
     blocks.push({
       key: `ann-${ann.lineStart}`,
-      hash: fnv1aHash(`a|${ann.tag}|${ann.label}|${ann.anchor ?? ""}|${cardHtml}`),
+      hash: fnv1aHash(
+        `a|${ann.tag}|${ann.label}|${ann.verifyTool ?? ""}|${ann.verifyStatus ?? ""}|${ann.anchor ?? ""}|${cardHtml}`
+      ),
       kind: "annotation",
       lineStart: ann.lineStart,
       lineEnd: ann.lineEnd,

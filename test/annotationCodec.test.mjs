@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   buildAiHandoffPrompt,
+  buildAiReviewerPrompt,
+  buildFormalVerifyPrompt,
   buildInsertionSnippet,
   extractAnnotations,
   formatAnnotation,
@@ -113,4 +115,115 @@ test("buildInsertionSnippet guarantees clean single blank-line separation", () =
   assert.equal(ins.col, "Paragraph one.".length);
   assert.ok(ins.text.startsWith("\n\n"));
   assert.ok(!ins.text.endsWith("\n"), "next line is already blank so no extra trailing newline");
+});
+
+test("formal verify cards round-trip across all 3 syntaxes, tools, and statuses", () => {
+  const syntaxes = ["span", "blockquote", "criticmarkup"];
+  const cases = [
+    { tool: "SymPy+NumPy", status: "pending", resolved: false },
+    { tool: "SymPy+Z3", status: "verified", resolved: true },
+    { tool: "Lean 4", status: "failed", resolved: false },
+  ];
+
+  for (const syntax of syntaxes) {
+    for (const c of cases) {
+      const sampleText = "验证不等式 $\\bar{W} \\ge \\bar{t}/2$ 与算例结果";
+      const formatted = formatAnnotation("verify", sampleText, syntax, {
+        verifyTool: c.tool,
+        verifyStatus: c.status,
+      });
+      const md = `$$\n\\bar{W} = \\frac{\\sum t_i^2}{2 \\sum t_i}\n$$\n\n${formatted}\n`;
+      const parsed = extractAnnotations(md);
+      assert.equal(parsed.length, 1, `Failed for ${syntax}/${c.tool}/${c.status}: ${formatted}`);
+      assert.equal(parsed[0].tag, "verify");
+      assert.equal(parsed[0].verifyTool, c.tool);
+      assert.equal(parsed[0].verifyStatus, c.status);
+      assert.equal(parsed[0].resolved, c.resolved);
+      assert.equal(parsed[0].text, sampleText);
+      assert.match(parsed[0].targetExcerpt ?? "", /\\bar\{W\}/, "Should capture display math formula as excerpt");
+    }
+  }
+});
+
+test("formal verify parser tolerates AI-authored variants and prefers updated visible status text", () => {
+  const md = [
+    "$$",
+    "\\bar{W} = \\frac{\\sum t_i^2}{2 \\sum t_i}",
+    "$$",
+    "",
+    // AI updated visible Chinese text to 已通过 & SymPy+Z3, even though data-mr-status was left as pending
+    '<span class="mr-ann mr-verify" data-mr="verify" data-mr-tool="SymPy" data-mr-status="pending" style="color: #0f766e; font-weight: bold;">[形式化验证｜SymPy+Z3｜已通过：Z3 证明 ∀t_i>0 恒成立]</span>',
+    "",
+    // AI hand-wrote parenthesized variant without data attributes
+    '<span style="color: #0f766e; font-weight: bold;">[公式存疑(Z3)：反例 t=[1,3] 时不等式不成立]</span>',
+    "",
+    // Pure blockquote with Lean 4
+    "> **[形式化验证｜Lean 4｜已通过]**：`lake build` 零 sorry 通过",
+  ].join("\n");
+
+  const parsed = extractAnnotations(md);
+  assert.equal(parsed.length, 3);
+
+  assert.equal(parsed[0].tag, "verify");
+  assert.equal(parsed[0].verifyTool, "SymPy+Z3");
+  assert.equal(parsed[0].verifyStatus, "verified");
+  assert.equal(parsed[0].resolved, true);
+
+  assert.equal(parsed[1].tag, "verify");
+  assert.equal(parsed[1].verifyTool, "Z3");
+  assert.equal(parsed[1].verifyStatus, "failed");
+  assert.equal(parsed[1].resolved, false);
+
+  assert.equal(parsed[2].tag, "verify");
+  assert.equal(parsed[2].verifyTool, "Lean 4");
+  assert.equal(parsed[2].verifyStatus, "verified");
+  assert.equal(parsed[2].resolved, true);
+
+  const stripped = stripAllAnnotations(md);
+  assert.doesNotMatch(stripped, /形式化验证|公式存疑/);
+  assert.match(stripped, /\\bar\{W\}/);
+});
+
+test("buildFormalVerifyPrompt supports both targeted verify cards and full-scan fallback, and buildAiReviewerPrompt matches syntax", () => {
+  const mdWithVerify = [
+    "## 1. 模型",
+    "",
+    "$$",
+    "\\bar{W} = \\frac{\\sum t_i^2}{2 \\sum t_i}",
+    "$$",
+    "",
+    formatAnnotation("verify", "验证均值不等式与算例表格 2.5/3.0", "span", {
+      verifyTool: "Z3",
+      verifyStatus: "pending",
+    }),
+    "",
+    formatAnnotation("verify", "已完成旧公式验证", "span", {
+      verifyTool: "SymPy",
+      verifyStatus: "verified",
+    }),
+  ].join("\n");
+
+  const targeted = buildFormalVerifyPrompt(mdWithVerify, "bus_wait.md", "span");
+  assert.equal(targeted.mode, "targeted");
+  assert.equal(targeted.count, 1);
+  assert.match(targeted.prompt, /bus_wait\.md/);
+  assert.match(targeted.prompt, /Z3/);
+  assert.match(targeted.prompt, /严禁纯口算/);
+  assert.match(targeted.prompt, /sorry/);
+  assert.match(targeted.prompt, /\\bar\{W\}/);
+  assert.doesNotMatch(targeted.prompt, /已完成旧公式验证/);
+
+  const handoff = buildAiHandoffPrompt(mdWithVerify, "bus_wait.md");
+  assert.equal(handoff.count, 1);
+  assert.match(handoff.prompt, /🔬 形式化验证/);
+  assert.match(handoff.prompt, /工具：`Z3`/);
+
+  const fullScan = buildFormalVerifyPrompt("## 1. 模型\n\n$$E = mc^2$$\n", "paper.md", "blockquote");
+  assert.equal(fullScan.mode, "full-scan");
+  assert.equal(fullScan.count, 0);
+  assert.match(fullScan.prompt, /> \*\*\[形式化验证｜SymPy\+Z3｜已通过\]\*\*/);
+
+  const reviewer = buildAiReviewerPrompt("## 1. 模型\n\n正文内容。\n", "paper.md", "span");
+  assert.match(reviewer.prompt, /严苛的顶刊审稿人/);
+  assert.match(reviewer.prompt, /mr-reviewer/);
 });
