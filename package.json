@@ -2,7 +2,7 @@
   "name": "markreview-ai",
   "displayName": "MarkReview - Visual & Formal Math",
   "description": "%ext.description%",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "publisher": "xd11012202",
   "galleryBanner": {
     "color": "#0b1324",
@@ -61,24 +61,34 @@
       {
         "command": "markreview.openPreviewToSide",
         "title": "%cmd.openPreviewToSide%",
-        "shortTitle": "%cmd.openPreviewShort%",
+        "category": "MarkReview",
         "icon": "$(comment-discussion)"
       },
       {
         "command": "markreview.copyAiPrompt",
-        "title": "%cmd.copyAiPrompt%"
+        "title": "%cmd.copyAiPrompt%",
+        "category": "MarkReview"
       },
       {
         "command": "markreview.copyFormalVerifyPrompt",
-        "title": "%cmd.copyFormalVerifyPrompt%"
+        "title": "%cmd.copyFormalVerifyPrompt%",
+        "category": "MarkReview"
       },
       {
         "command": "markreview.copyAiReviewerPrompt",
-        "title": "%cmd.copyAiReviewerPrompt%"
+        "title": "%cmd.copyAiReviewerPrompt%",
+        "category": "MarkReview"
       },
       {
         "command": "markreview.exportCleanCopy",
-        "title": "%cmd.exportCleanCopy%"
+        "title": "%cmd.exportCleanCopy%",
+        "category": "MarkReview"
+      }
+    ],
+    "submenus": [
+      {
+        "id": "markreview.editorContextSubmenu",
+        "label": "MarkReview"
       }
     ],
     "menus": {
@@ -91,29 +101,36 @@
       ],
       "editor/context": [
         {
+          "submenu": "markreview.editorContextSubmenu",
+          "when": "editorLangId == markdown",
+          "group": "markreview@1"
+        }
+      ],
+      "markreview.editorContextSubmenu": [
+        {
           "command": "markreview.openPreviewToSide",
           "when": "editorLangId == markdown",
-          "group": "navigation@1"
+          "group": "1_preview@1"
         },
         {
           "command": "markreview.copyAiPrompt",
           "when": "editorLangId == markdown",
-          "group": "navigation@2"
+          "group": "2_prompts@1"
         },
         {
           "command": "markreview.copyFormalVerifyPrompt",
           "when": "editorLangId == markdown",
-          "group": "navigation@3"
+          "group": "2_prompts@2"
         },
         {
           "command": "markreview.copyAiReviewerPrompt",
           "when": "editorLangId == markdown",
-          "group": "navigation@4"
+          "group": "2_prompts@3"
         },
         {
           "command": "markreview.exportCleanCopy",
           "when": "editorLangId == markdown",
-          "group": "navigation@5"
+          "group": "3_export@1"
         }
       ]
     },

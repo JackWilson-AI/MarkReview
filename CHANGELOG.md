@@ -2,6 +2,12 @@
 
 All notable changes to **MarkReview** are documented in this file.
 
+## [0.2.2] - 2026-12-04
+
+### Improved
+- **Clean Collapsible Right-Click Submenu (`MarkReview ▸`)**: Consolidated all 5 editor right-click context menu actions into a single collapsible **`MarkReview ▸`** submenu (grouped neatly into Preview / AI Prompts / Clean Export with dividers), keeping the top-level Markdown context menu clutter-free without splitting native Go-to-Definition / References entries.
+- **Native Command Category**: Applied standard VS Code `"category": "MarkReview"` so Command Palette entries stay searchable as `MarkReview: ...` while submenu items display cleanly without redundant prefixes.
+
 ## [0.2.1] - 2026-12-01
 
 ### Added

@@ -117,8 +117,8 @@
 
 ### 方式 2：安装 `.vsix` 离线包（支持断网/内网研究所）
 
-1. 从本仓库 [Releases](https://github.com/xd11012202/MarkReview/releases) 下载最新版 `markreview-ai-0.2.1.vsix`（约 468 KB）；
-2. 在 VS Code 扩展面板点右上角 **`...` → 「从 VSIX 安装...」** 选中文件，或在终端运行 `code --install-extension markreview-ai-0.2.1.vsix`。
+1. 从本仓库 [Releases](https://github.com/xd11012202/MarkReview/releases) 下载最新版 `markreview-ai-0.2.2.vsix`（约 468 KB）；
+2. 在 VS Code 扩展面板点右上角 **`...` → 「从 VSIX 安装...」** 选中文件，或在终端运行 `code --install-extension markreview-ai-0.2.2.vsix`。
 
 ### 方式 3：从源码本地构建
 
