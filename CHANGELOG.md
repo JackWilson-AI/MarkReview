@@ -2,6 +2,11 @@
 
 All notable changes to **MarkReview** are documented in this file.
 
+## [0.2.3] - 2026-12-04
+
+### Added
+- **One-Click Toolbar Language Switcher (`中 | EN`)**: Added a compact segmented **`中 | EN`** toggle right on the preview toolbar top row (cleanly filling the top-right slot in narrow split panes without adding height). Clicking instantly switches the toolbar, annotation cards, hover actions, AI Prompts, status bar, and even any currently open inline composer between Simplified Chinese and English while persisting to `markreview.locale`.
+
 ## [0.2.2] - 2026-12-04
 
 ### Improved

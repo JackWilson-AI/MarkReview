@@ -50,7 +50,7 @@
   1. **📋 双签批注处理 Prompt**：自动汇总全文未处理批注及待验公式（附章节、段落锚点 `<!-- [S2.3-P2] -->`、行号与原文/公式摘录）；
   2. **🔬 公式形式化验算 Prompt**：内建严格防作弊纪律（严禁口算、必须调终端实测、Lean 4 强制零 `sorry`/自定义 `axiom`、防形式化失真），实测完毕自动按协议回写绿标或红标反例；
   3. **🟣 AI 审稿人通读 Prompt**：一键召唤 Claude Code / Antigravity / Cursor / Codex 扮演顶刊审稿人 / 资深架构师通读全文，直接在薄弱段落下方写入紫色审稿卡片。
-* **🌐 插件本体中/英全双语（自动跟随 + 跨语言互认）**：通过设置项 `markreview.locale`（默认 `auto` 自动跟随 VS Code 语言，也可手动指定 `zh-CN` / `en`）实时切换界面、命令、标签与 Prompt 语言；同一份文档中混排中英文批注与验算卡片 100% 双向兼容解析！
+* **🌐 插件本体中/英全双语（自动跟随 + 顶栏一键秒切 + 跨语言互认）**：默认跟随 VS Code 语言（`markreview.locale: "auto"`），并在预览顶栏内置小巧的 **`中 | EN`** 一键切换按钮，英文版 VS Code 也能 1 秒切换中文界面、标签与 Prompt；同一份文档中混排中英文批注与验算卡片 100% 双向兼容解析！
 * **🚀 60fps 块级增量渲染 + 离线 KaTeX 缓存**：单段编辑仅局部重绘变动 DOM（`< 8ms`），内置全部 KaTeX CSS 与 20 份 `.woff2` 字体，仅约 435 KB 极致轻量。
 * **🌐 Remote-SSH 原生友好**：`extensionKind: ["ui", "workspace"]`，装在本地一次即可无缝服务所有远程开发机 / GPU 服务器上的 `.md` 文件。
 * **🧹 一键导出纯净稿 + 3 种源码语法 + 双主题切换**：一键剥离全部批注与验算卡片生成 `*_clean.md`；支持 **彩色 `span`（MPE / GitHub 兼容）**、**纯 Markdown 引用**、**CriticMarkup `{>><<}`** 三种写入语法，以及 **☀️ 论文白纸 / 🌙 跟随深色** 自由切换。
@@ -117,8 +117,8 @@
 
 ### 方式 2：安装 `.vsix` 离线包（支持断网/内网研究所）
 
-1. 从本仓库 [Releases](https://github.com/xd11012202/MarkReview/releases) 下载最新版 `markreview-ai-0.2.2.vsix`（约 468 KB）；
-2. 在 VS Code 扩展面板点右上角 **`...` → 「从 VSIX 安装...」** 选中文件，或在终端运行 `code --install-extension markreview-ai-0.2.2.vsix`。
+1. 从本仓库 [Releases](https://github.com/xd11012202/MarkReview/releases) 下载最新版 `markreview-ai-0.2.3.vsix`（约 470 KB）；
+2. 在 VS Code 扩展面板点右上角 **`...` → 「从 VSIX 安装...」** 选中文件，或在终端运行 `code --install-extension markreview-ai-0.2.3.vsix`。
 
 ### 方式 3：从源码本地构建
 

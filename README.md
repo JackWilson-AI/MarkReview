@@ -50,7 +50,7 @@ Anyone who writes, reviews, verifies, or co-authors Markdown documents in VS Cod
   1. **📋 Review Handoff Prompt** — groups all unresolved annotations & pending formula checks by priority with headings, paragraph anchors (`<!-- [S2.3-P2] -->`), line numbers, and excerpts;
   2. **🔬 Formal Math Verification Prompt** — enforces an **Anti-Hallucination Protocol** (never verify by mental math alone; execute local `SymPy`/`NumPy`/`Z3`/`Lean 4`; zero Lean `sorry`/custom `axiom`; prevent formalization drift) with exact write-back examples;
   3. **🟣 AI Reviewer Audit Prompt** — instructs your AI agent to audit the manuscript as a rigorous peer reviewer / staff architect and insert purple critique cards directly below weak sections.
-* **🌐 Full Bilingual Support (`English` / `简体中文`)**: Automatically follows your VS Code display language (`markreview.locale: "auto"`, or switch explicitly between `en` and `zh-CN` anytime). Cross-language parsing seamlessly recognizes both English and Chinese cards in shared documents!
+* **🌐 Full Bilingual Support (`English` / `简体中文`)**: Automatically follows your VS Code display language (`markreview.locale: "auto"`), plus a one-click **`中 | EN`** segmented switch right on the preview toolbar for instant switching anytime. Cross-language parsing seamlessly recognizes both English and Chinese cards in shared documents!
 * **🚀 60fps Incremental Patching + Memoized Offline KaTeX**: Only modified DOM blocks repaint (`< 8ms`), running in the local UI host (`extensionKind: ["ui", "workspace"]`) for lag-free **Remote-SSH** workflows (~435 KB total VSIX size).
 * **🧹 One-Click Clean Export, 3 Syntaxes & Dual Themes**: Strip all annotations & verification cards into `*_clean.md` in one click; switch freely between colored HTML `<span>` (MPE & GitHub compatible), pure Markdown blockquotes (`> **[Tag]**: ...`), and CriticMarkup (`{>>...<<}`), plus **☀️ Paper / 🌙 Dark** themes.
 
@@ -114,8 +114,8 @@ Drop `skills/markreview-verify/` into your AI agent's skills directory to enable
 * Open any `.md` file and press **`Ctrl + Alt + R`** (`Cmd + Alt + R` on macOS).
 
 ### Option 2: Install Offline `.vsix` Package (Air-Gap / Intranet Ready)
-1. Download **`markreview-ai-0.2.2.vsix`** from [GitHub Releases](https://github.com/xd11012202/MarkReview/releases).
-2. In VS Code Extensions view, click **`...` → `Install from VSIX...`** (or run `code --install-extension markreview-ai-0.2.2.vsix`).
+1. Download **`markreview-ai-0.2.3.vsix`** from [GitHub Releases](https://github.com/xd11012202/MarkReview/releases).
+2. In VS Code Extensions view, click **`...` → `Install from VSIX...`** (or run `code --install-extension markreview-ai-0.2.3.vsix`).
 
 ### Option 3: Build & Test from Source
 ```bash

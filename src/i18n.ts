@@ -64,6 +64,9 @@ export interface UiStrings {
   themePaperLabel: string;
   themeDarkLabel: string;
   themeToggleTitle: string;
+  langSwitchTitle: string;
+  langZhTitle: string;
+  langEnTitle: string;
   footerHintHtml: string;
   hoverVerifyLabel: string;
   hoverVerifyTitle: string;
@@ -132,6 +135,9 @@ const ZH_UI: UiStrings = {
   themePaperLabel: "☀️ 白纸",
   themeDarkLabel: "🌙 深色",
   themeToggleTitle: "切换论文白纸 / 跟随深色",
+  langSwitchTitle: "一键切换界面、标签与 AI Prompt 语言（中 / EN）",
+  langZhTitle: "切换为简体中文（即时生效）",
+  langEnTitle: "切换为 English（即时生效）",
   footerHintHtml:
     "💡 双击任意段落添加批注（<code>Alt+1~5</code> 切换标签，<code>Ctrl+Enter</code> 保存，<code>Ctrl+Z</code> 撤回）· 公式块悬停可一键发起 <code>🔬 验算</code>",
   hoverVerifyLabel: "🔬 验算",
@@ -213,6 +219,9 @@ const EN_UI: UiStrings = {
   themePaperLabel: "☀️ Paper",
   themeDarkLabel: "🌙 Dark",
   themeToggleTitle: "Toggle Paper / VS Code Theme",
+  langSwitchTitle: "Switch interface, tags & AI Prompt language (中文 / EN)",
+  langZhTitle: "Switch to Simplified Chinese (instant)",
+  langEnTitle: "Switch to English (instant)",
   footerHintHtml:
     "💡 Double-click any paragraph to annotate (<code>Alt+1~5</code> tags, <code>Ctrl+Enter</code> save, <code>Ctrl+Z</code> undo) · Hover math blocks for <code>🔬 Verify</code>",
   hoverVerifyLabel: "🔬 Verify",

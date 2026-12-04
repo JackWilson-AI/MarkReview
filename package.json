@@ -2,7 +2,7 @@
   "name": "markreview-ai",
   "displayName": "MarkReview - Visual & Formal Math",
   "description": "%ext.description%",
-  "version": "0.2.2",
+  "version": "0.2.3",
   "publisher": "xd11012202",
   "galleryBanner": {
     "color": "#0b1324",

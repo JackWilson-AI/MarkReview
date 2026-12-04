@@ -521,6 +521,17 @@ export class MarkReviewPanel {
         }
         break;
       }
+
+      case "setLocale": {
+        const allowed: LocaleMode[] = ["auto", "zh-CN", "en"];
+        if (allowed.includes(msg.locale)) {
+          await vscode.workspace
+            .getConfiguration("markreview")
+            .update("locale", msg.locale, vscode.ConfigurationTarget.Global);
+          this.pushRenderNow();
+        }
+        break;
+      }
     }
   }
 
@@ -662,6 +673,10 @@ export class MarkReviewPanel {
           <span id="mr-open-label">${ui.openBadgePrefix}</span> <strong id="mr-open-count">0</strong>
         </button>
         <div class="mr-dropdown-menu" id="mr-ann-menu" hidden></div>
+      </div>
+      <div class="mr-lang-switch" id="mr-lang-switch" role="group" aria-label="Language" title="${ui.langSwitchTitle}">
+        <button type="button" class="mr-lang-opt${initLocale === "zh-CN" ? " is-active" : ""}" id="mr-lang-zh" data-locale="zh-CN" title="${ui.langZhTitle}" aria-pressed="${initLocale === "zh-CN"}">中</button>
+        <button type="button" class="mr-lang-opt${initLocale === "en" ? " is-active" : ""}" id="mr-lang-en" data-locale="en" title="${ui.langEnTitle}" aria-pressed="${initLocale === "en"}">EN</button>
       </div>
     </div>
     <div class="mr-toolbar-right">

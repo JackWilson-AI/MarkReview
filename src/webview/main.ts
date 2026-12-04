@@ -68,6 +68,9 @@ const pmReviewerTitleEl = document.getElementById("mr-pm-reviewer-title") as HTM
 const pmReviewerDescEl = document.getElementById("mr-pm-reviewer-desc") as HTMLElement;
 const exportCleanBtn = document.getElementById("mr-export-clean-btn") as HTMLButtonElement;
 const themeBtn = document.getElementById("mr-theme-btn") as HTMLButtonElement;
+const langSwitchEl = document.getElementById("mr-lang-switch") as HTMLElement;
+const langZhBtn = document.getElementById("mr-lang-zh") as HTMLButtonElement;
+const langEnBtn = document.getElementById("mr-lang-en") as HTMLButtonElement;
 const footerHintEl = document.getElementById("mr-footer-hint") as HTMLElement;
 
 let latestAnnotations: ParsedAnnotation[] = [];
@@ -79,12 +82,14 @@ let scrollRaf = 0;
 
 // Currently active inline composer DOM node
 let activeComposerEl: HTMLElement | null = null;
+let activeComposerReopen: (() => void) | null = null;
 
 function closeComposer(): void {
   if (activeComposerEl) {
     activeComposerEl.remove();
     activeComposerEl = null;
   }
+  activeComposerReopen = null;
 }
 
 function autoResizeTextarea(ta: HTMLTextAreaElement): void {
@@ -99,6 +104,8 @@ interface ComposerOptions {
   annotation?: ParsedAnnotation;
   defaultTag?: AnnotationTagId;
   defaultVerifyTool?: string;
+  defaultVerifyStatus?: VerifyStatus;
+  draftText?: string;
 }
 
 function openInlineComposer(opts: ComposerOptions): void {
@@ -111,12 +118,12 @@ function openInlineComposer(opts: ComposerOptions): void {
   const ui = getUiStrings(locale);
 
   let selectedTag: AnnotationTagId =
-    opts.annotation?.tag ?? opts.defaultTag ?? "note";
+    opts.defaultTag ?? opts.annotation?.tag ?? "note";
   let selectedTool: string =
-    opts.annotation?.verifyTool ?? opts.defaultVerifyTool ?? "SymPy+NumPy";
+    opts.defaultVerifyTool ?? opts.annotation?.verifyTool ?? "SymPy+NumPy";
   let selectedStatus: VerifyStatus =
-    opts.annotation?.verifyStatus ?? "pending";
-  const initialText = opts.annotation?.text ?? "";
+    opts.defaultVerifyStatus ?? opts.annotation?.verifyStatus ?? "pending";
+  const initialText = opts.draftText ?? opts.annotation?.text ?? "";
 
   const box = document.createElement("div");
   box.className = `mr-composer mr-composer-${selectedTag}`;
@@ -337,6 +344,16 @@ function openInlineComposer(opts: ComposerOptions): void {
   updateTagVisual(selectedTag);
   opts.anchorEl.insertAdjacentElement("afterend", box);
   activeComposerEl = box;
+  activeComposerReopen = () => {
+    if (!opts.anchorEl.isConnected) return;
+    openInlineComposer({
+      ...opts,
+      defaultTag: selectedTag,
+      defaultVerifyTool: selectedTool,
+      defaultVerifyStatus: selectedStatus,
+      draftText: textarea.value,
+    });
+  };
 
   requestAnimationFrame(() => {
     autoResizeTextarea(textarea);
@@ -724,6 +741,14 @@ themeBtn.addEventListener("click", () => {
   const next: PreviewTheme = latestTheme === "paper" ? "vscode" : "paper";
   vscode.postMessage({ type: "setPreviewTheme", theme: next });
 });
+langZhBtn.addEventListener("click", () => {
+  if (latestLocale === "zh-CN") return;
+  vscode.postMessage({ type: "setLocale", locale: "zh-CN" });
+});
+langEnBtn.addEventListener("click", () => {
+  if (latestLocale === "en") return;
+  vscode.postMessage({ type: "setLocale", locale: "en" });
+});
 
 // rAF-throttled scroll sync from webview -> source editor
 scrollRootEl.addEventListener(
@@ -750,7 +775,7 @@ scrollRootEl.addEventListener(
   { passive: true }
 );
 
-function applyThemeAndConfig(payload: DocumentRenderPayload): void {
+function applyThemeAndConfig(payload: DocumentRenderPayload): boolean {
   const localeChanged = payload.config.locale !== latestLocale;
   latestLocale = payload.config.locale;
   document.documentElement.lang = latestLocale;
@@ -763,6 +788,14 @@ function applyThemeAndConfig(payload: DocumentRenderPayload): void {
   brandEl.title = ui.brandTitle;
   openLabelEl.textContent = ui.openBadgePrefix;
   badgeBtn.title = ui.openBadgeTitle;
+  langSwitchEl.title = ui.langSwitchTitle;
+  langZhBtn.title = ui.langZhTitle;
+  langEnBtn.title = ui.langEnTitle;
+  const isZh = latestLocale === "zh-CN";
+  langZhBtn.classList.toggle("is-active", isZh);
+  langZhBtn.setAttribute("aria-pressed", String(isZh));
+  langEnBtn.classList.toggle("is-active", !isZh);
+  langEnBtn.setAttribute("aria-pressed", String(!isZh));
   syntaxSelect.title = ui.syntaxTitle;
   optSpanEl.textContent = ui.syntaxSpan;
   optBqEl.textContent = ui.syntaxBlockquote;
@@ -793,6 +826,7 @@ function applyThemeAndConfig(payload: DocumentRenderPayload): void {
   if (localeChanged) {
     refreshHoverButtonLocale();
   }
+  return localeChanged;
 }
 
 window.addEventListener("message", (ev) => {
@@ -802,9 +836,12 @@ window.addEventListener("message", (ev) => {
   if (msg.type === "renderDocument") {
     const payload = msg.payload as DocumentRenderPayload;
     latestAnnotations = payload.annotations;
-    applyThemeAndConfig(payload);
+    const localeChanged = applyThemeAndConfig(payload);
     patchBlocks(payload.blocks);
     renderAnnotationDropdown(payload.annotations);
+    if (localeChanged && activeComposerReopen) {
+      activeComposerReopen();
+    }
   } else if (msg.type === "syncScrollToLine") {
     jumpToLine(Number(msg.line ?? 0), false);
   }
