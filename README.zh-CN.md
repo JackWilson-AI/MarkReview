@@ -24,7 +24,9 @@
 > **双击右侧渲染段落 → 原位弹出彩色批注 / 验算框 → `Ctrl+Enter` 精准写回左侧 `.md` 源码 → Claude Code / Antigravity / Cursor / Codex 调本地终端实测并回写验证证据。**
 
 <div align="center">
-  <img src="./media/demo.gif" alt="MarkReview Demo" width="96%" />
+  <img src="./media/demo.gif" alt="MarkReview v0.2.4 完整演示" width="96%" />
+  <br/>
+  <sub>🎬 <a href="https://github.com/xd11012202/MarkReview/releases/download/v0.2.4/MarkReview_Demo_v0.2.4.mp4">点击观看 / 下载完整 1280×720 高清演示视频（MP4，4.4 MB）</a></sub>
 </div>
 
 ---

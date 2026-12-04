@@ -24,7 +24,9 @@
 > **Double-click any rendered paragraph → Drop color-coded annotations or formal math checks → Atomic write-back to `.md` (`Ctrl+Z` undoable) → Hand off directly to Claude Code / Antigravity / Cursor / Codex.**
 
 <div align="center">
-  <img src="./media/demo.gif" alt="MarkReview Demo" width="96%" />
+  <img src="./media/demo.gif" alt="MarkReview v0.2.4 Demo" width="96%" />
+  <br/>
+  <sub>🎬 <a href="https://github.com/xd11012202/MarkReview/releases/download/v0.2.4/MarkReview_Demo_v0.2.4.mp4">Download / Watch Full HD 1280×720 Demo Video (MP4, 4.4 MB)</a></sub>
 </div>
 
 ---
