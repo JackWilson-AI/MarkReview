@@ -6,9 +6,9 @@
 
 **面向全行业 Markdown 写作、多 AI 协同审阅与公式形式化验证的 VS Code 可视化扩展（中/英全双语 · 100% 本地离线 · Remote-SSH 原生）**
 
-[![Version](https://img.shields.io/badge/version-v0.2.1-0f766e?style=flat-square)](https://github.com/xd11012202/MarkReview/releases)
+[![VS Code Marketplace](https://img.shields.io/visual-studio-marketplace/v/xd11012202.markreview-ai?style=flat-square&label=VS%20Code%20Marketplace&color=007acc&logo=visualstudiocode)](https://marketplace.visualstudio.com/items?itemName=xd11012202.markreview-ai)
+[![Installs](https://img.shields.io/visual-studio-marketplace/i/xd11012202.markreview-ai?style=flat-square&color=0f766e)](https://marketplace.visualstudio.com/items?itemName=xd11012202.markreview-ai)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue?style=flat-square)](./LICENSE)
-[![VS Code](https://img.shields.io/badge/VS%20Code-%3E%3D1.85-007acc?style=flat-square&logo=visualstudiocode)](https://code.visualstudio.com/)
 [![100% Offline](https://img.shields.io/badge/privacy-100%25%20local%20%26%20offline-15803d?style=flat-square)](#开源精神安全保密与版权声明)
 [![Bilingual](https://img.shields.io/badge/i18n-English%20%7C%20%E7%AE%80%E4%BD%93%E4%B8%AD%E6%96%87-2563eb?style=flat-square)](#核心特性)
 [![Remote-SSH](https://img.shields.io/badge/Remote--SSH-native-7c3aed?style=flat-square)](#核心特性)
@@ -105,16 +105,20 @@
 
 ## 快速安装与使用
 
-### 方式 1：安装 `.vsix` 离线包（10 秒完成，支持断网内网）
+### 方式 1：VS Code 官方商店一键安装（推荐）
 
-1. 从本仓库 [Releases](https://github.com/xd11012202/MarkReview/releases) 下载最新版 `markreview-0.2.1.vsix`（仅约 435 KB）；
-2. 在 VS Code 扩展面板点右上角 **`...` → 「从 VSIX 安装...」** 选中文件，或在终端运行：
+1. 在 VS Code 扩展栏（`Ctrl+Shift+X`）搜索 **`MarkReview - Visual & Formal Math`**（认准作者 **`Xiangliang Xu`** / 标识 **`xd11012202.markreview-ai`**），或直达 [VS Code Marketplace 主页](https://marketplace.visualstudio.com/items?itemName=xd11012202.markreview-ai)，也可终端一键安装：
    ```bash
-   code --install-extension markreview-0.2.1.vsix
+   code --install-extension xd11012202.markreview-ai
    ```
-3. 打开任意 `.md` 文件，按 **`Ctrl + Alt + R`**（macOS `Cmd + Alt + R`）或点击编辑器右上角 **MarkReview** 图标即可开启右侧审阅预览！
+2. 打开任意 `.md` 文件，按 **`Ctrl + Alt + R`**（macOS `Cmd + Alt + R`）或点击编辑器右上角 **MarkReview** 图标即可开启右侧审阅预览！
 
-### 方式 2：从源码本地构建
+### 方式 2：安装 `.vsix` 离线包（支持断网/内网研究所）
+
+1. 从本仓库 [Releases](https://github.com/xd11012202/MarkReview/releases) 下载最新版 `markreview-ai-0.2.1.vsix`（约 468 KB）；
+2. 在 VS Code 扩展面板点右上角 **`...` → 「从 VSIX 安装...」** 选中文件，或在终端运行 `code --install-extension markreview-ai-0.2.1.vsix`。
+
+### 方式 3：从源码本地构建
 
 ```bash
 git clone https://github.com/xd11012202/MarkReview.git
