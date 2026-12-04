@@ -107,7 +107,7 @@
 
 ### 方式 1：VS Code 官方商店一键安装（推荐）
 
-1. 在 VS Code 扩展栏（`Ctrl+Shift+X`）搜索 **`MarkReview - Visual & Formal Math`**（认准作者 **`Xiangliang Xu`** / 标识 **`xd11012202.markreview-ai`**），或直达 [VS Code Marketplace 主页](https://marketplace.visualstudio.com/items?itemName=xd11012202.markreview-ai)，也可终端一键安装：
+1. 在 VS Code 扩展栏（`Ctrl+Shift+X`）搜索 **`MarkReview - Visual & Formal Math`**（认准作者 **`Jack Wilson`** / 标识 **`xd11012202.markreview-ai`**），或直达 [VS Code Marketplace 主页](https://marketplace.visualstudio.com/items?itemName=xd11012202.markreview-ai)，也可终端一键安装：
    ```bash
    code --install-extension xd11012202.markreview-ai
    ```
