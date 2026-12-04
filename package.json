@@ -1,9 +1,13 @@
 {
   "name": "markreview",
-  "displayName": "MarkReview",
+  "displayName": "MarkReview - Visual & Formal Math",
   "description": "%ext.description%",
   "version": "0.2.1",
   "publisher": "xd11012202",
+  "galleryBanner": {
+    "color": "#0b1324",
+    "theme": "dark"
+  },
   "author": {
     "name": "Xiangliang Xu",
     "url": "https://github.com/xd11012202"
@@ -36,9 +40,10 @@
     "criticmarkup"
   ],
   "categories": [
-    "Other",
+    "Education",
     "Visualization",
-    "Formatters"
+    "Formatters",
+    "Other"
   ],
   "engines": {
     "vscode": "^1.85.0"
