@@ -7,6 +7,7 @@
 **面向全行业 Markdown 写作、多 AI 协同审阅与公式形式化验证的 VS Code 可视化扩展（中/英全双语 · 100% 本地离线 · Remote-SSH 原生）**
 
 [![VS Code Marketplace](https://img.shields.io/visual-studio-marketplace/v/xd11012202.markreview-ai?style=flat-square&label=VS%20Code%20Marketplace&color=007acc&logo=visualstudiocode)](https://marketplace.visualstudio.com/items?itemName=xd11012202.markreview-ai)
+[![Open VSX Registry](https://img.shields.io/open-vsx/v/xd11012202/markreview-ai?style=flat-square&label=Open%20VSX&color=a60ee5&logo=eclipseide)](https://open-vsx.org/extension/xd11012202/markreview-ai)
 [![Installs](https://img.shields.io/visual-studio-marketplace/i/xd11012202.markreview-ai?style=flat-square&color=0f766e)](https://marketplace.visualstudio.com/items?itemName=xd11012202.markreview-ai)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue?style=flat-square)](./LICENSE)
 [![100% Offline](https://img.shields.io/badge/privacy-100%25%20local%20%26%20offline-15803d?style=flat-square)](#开源精神安全保密与版权声明)
@@ -105,13 +106,14 @@
 
 ## 快速安装与使用
 
-### 方式 1：VS Code 官方商店一键安装（推荐）
+### 方式 1：扩展商店一键安装（推荐）
 
-1. 在 VS Code 扩展栏（`Ctrl+Shift+X`）搜索 **`MarkReview - Visual & Formal Math`**（认准作者 **`Xiangliang Xu`** / 标识 **`xd11012202.markreview-ai`**），或直达 [VS Code Marketplace 主页](https://marketplace.visualstudio.com/items?itemName=xd11012202.markreview-ai)，也可终端一键安装：
-   ```bash
-   code --install-extension xd11012202.markreview-ai
-   ```
-2. 打开任意 `.md` 文件，按 **`Ctrl + Alt + R`**（macOS `Cmd + Alt + R`）或点击编辑器右上角 **MarkReview** 图标即可开启右侧审阅预览！
+* **VS Code**（[VS Code Marketplace 主页](https://marketplace.visualstudio.com/items?itemName=xd11012202.markreview-ai)）：在扩展栏（`Ctrl+Shift+X`）搜索 **`MarkReview - Visual & Formal Math`**（作者 **`Xiangliang Xu`** / 标识 **`xd11012202.markreview-ai`**），或终端一键安装：
+  ```bash
+  code --install-extension xd11012202.markreview-ai
+  ```
+* **Cursor / Antigravity / Windsurf / VSCodium**（[Open VSX Registry 主页](https://open-vsx.org/extension/xd11012202/markreview-ai)）：直接在扩展栏搜索 **`MarkReview - Visual & Formal Math`**（或 **`xd11012202.markreview-ai`**）即可一键安装！
+* 安装后打开任意 `.md` 文件，按 **`Ctrl + Alt + R`**（macOS `Cmd + Alt + R`）或点击编辑器右上角 **MarkReview** 图标即可开启右侧审阅预览。
 
 ### 方式 2：安装 `.vsix` 离线包（支持断网/内网研究所）
 

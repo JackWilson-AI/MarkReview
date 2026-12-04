@@ -7,6 +7,7 @@
 **Visual double-click Markdown review, color-coded inline annotations, and formal math verification (`SymPy` / `Z3` / `Lean 4`) in VS Code — 100% offline, Remote-SSH native, bilingual (EN / 简体中文), built for multi-AI collaboration.**
 
 [![VS Code Marketplace](https://img.shields.io/visual-studio-marketplace/v/xd11012202.markreview-ai?style=flat-square&label=VS%20Code%20Marketplace&color=007acc&logo=visualstudiocode)](https://marketplace.visualstudio.com/items?itemName=xd11012202.markreview-ai)
+[![Open VSX Registry](https://img.shields.io/open-vsx/v/xd11012202/markreview-ai?style=flat-square&label=Open%20VSX&color=a60ee5&logo=eclipseide)](https://open-vsx.org/extension/xd11012202/markreview-ai)
 [![Installs](https://img.shields.io/visual-studio-marketplace/i/xd11012202.markreview-ai?style=flat-square&color=0f766e)](https://marketplace.visualstudio.com/items?itemName=xd11012202.markreview-ai)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue?style=flat-square)](./LICENSE)
 [![100% Offline](https://img.shields.io/badge/privacy-100%25%20local%20%26%20offline-15803d?style=flat-square)](#open-source-spirit-privacy--attribution)
@@ -104,12 +105,13 @@ Drop `skills/markreview-verify/` into your AI agent's skills directory to enable
 
 ## Quick Start
 
-### Option 1: Install from VS Code Marketplace (Recommended)
-1. Open VS Code Extensions view (`Ctrl+Shift+X`) and search **`MarkReview - Visual & Formal Math`** (ID: **`xd11012202.markreview-ai`**), or install directly from [VS Code Marketplace](https://marketplace.visualstudio.com/items?itemName=xd11012202.markreview-ai):
-   ```bash
-   code --install-extension xd11012202.markreview-ai
-   ```
-2. Open any `.md` file and press **`Ctrl + Alt + R`** (`Cmd + Alt + R` on macOS).
+### Option 1: Install from Extension Marketplace (Recommended)
+* **VS Code** ([VS Code Marketplace](https://marketplace.visualstudio.com/items?itemName=xd11012202.markreview-ai)): Open Extensions (`Ctrl+Shift+X`) and search **`MarkReview - Visual & Formal Math`** (`xd11012202.markreview-ai`), or run:
+  ```bash
+  code --install-extension xd11012202.markreview-ai
+  ```
+* **Cursor / Antigravity / Windsurf / VSCodium** ([Open VSX Registry](https://open-vsx.org/extension/xd11012202/markreview-ai)): Search **`MarkReview - Visual & Formal Math`** (`xd11012202.markreview-ai`) directly in the Extensions sidebar!
+* Open any `.md` file and press **`Ctrl + Alt + R`** (`Cmd + Alt + R` on macOS).
 
 ### Option 2: Install Offline `.vsix` Package (Air-Gap / Intranet Ready)
 1. Download **`markreview-ai-0.2.1.vsix`** from [GitHub Releases](https://github.com/xd11012202/MarkReview/releases).
