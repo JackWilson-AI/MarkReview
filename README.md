@@ -114,8 +114,8 @@ Drop `skills/markreview-verify/` into your AI agent's skills directory to enable
 * Open any `.md` file and press **`Ctrl + Alt + R`** (`Cmd + Alt + R` on macOS).
 
 ### Option 2: Install Offline `.vsix` Package (Air-Gap / Intranet Ready)
-1. Download **`markreview-ai-0.2.3.vsix`** from [GitHub Releases](https://github.com/xd11012202/MarkReview/releases).
-2. In VS Code Extensions view, click **`...` → `Install from VSIX...`** (or run `code --install-extension markreview-ai-0.2.3.vsix`).
+1. Download **`markreview-ai-0.2.4.vsix`** from [GitHub Releases](https://github.com/xd11012202/MarkReview/releases).
+2. In VS Code Extensions view, click **`...` → `Install from VSIX...`** (or run `code --install-extension markreview-ai-0.2.4.vsix`).
 
 ### Option 3: Build & Test from Source
 ```bash

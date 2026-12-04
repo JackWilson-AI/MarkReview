@@ -435,7 +435,9 @@ export function renderDocumentToBlocks(
   annotations: ParsedAnnotation[];
   renderMs: number;
 } {
-  const t0 = performance.now();
+  const nowMs = () =>
+    typeof performance !== "undefined" ? performance.now() : Date.now();
+  const t0 = nowMs();
   const normalized = markdown.replace(/\r\n/g, "\n");
   const lines = normalized.split("\n");
   const annotations = extractAnnotations(normalized);
@@ -474,6 +476,6 @@ export function renderDocumentToBlocks(
     blocks.push(...seg.blocks);
   }
 
-  const renderMs = Math.round((performance.now() - t0) * 100) / 100;
+  const renderMs = Math.round((nowMs() - t0) * 100) / 100;
   return { blocks, annotations, renderMs };
 }

@@ -2,6 +2,14 @@
 
 All notable changes to **MarkReview** are documented in this file.
 
+## [0.2.4] - 2026-12-04
+
+### Improved
+- **Broader VS Code Compatibility (`>= 1.70.0`)**: Lowered `engines.vscode` from `^1.85.0` to `^1.70.0` (with Node 16 / ES2020 bundle targets and verified against `@types/vscode@1.70.0`), enabling installation on older VS Code versions, university lab / intranet machines, older `code-server`, and VS Code forks without version-mismatch errors.
+- **Zero-Friction External AI Sync (Auto-Save Before AI Handoff)**:
+  - Enabled `markreview.autoSaveOnAnnotate` by default (`true`, skipped safely for untitled buffers; VS Code `Ctrl+Z` undo remains intact).
+  - Automatically saves dirty `.md` documents before copying any of the 3 AI Collaboration Prompts so external agents (Codex / Claude Code / Antigravity / Cursor) always read the latest annotations from disk and VS Code reloads AI-written cards live without unsaved-buffer conflicts.
+
 ## [0.2.3] - 2026-12-04
 
 ### Added

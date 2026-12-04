@@ -38,7 +38,7 @@ const extensionConfig = {
   external: ["vscode"],
   format: "cjs",
   platform: "node",
-  target: "node18",
+  target: "node16",
   sourcemap: false,
   minify: true,
 };
@@ -49,7 +49,7 @@ const webviewConfig = {
   outfile: "dist/webview/main.js",
   format: "iife",
   platform: "browser",
-  target: "es2022",
+  target: "es2020",
   sourcemap: false,
   minify: true,
 };

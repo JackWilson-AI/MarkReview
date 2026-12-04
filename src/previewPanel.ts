@@ -1,5 +1,5 @@
-import crypto from "node:crypto";
-import path from "node:path";
+import * as crypto from "crypto";
+import * as path from "path";
 import * as vscode from "vscode";
 import {
   buildAiHandoffPrompt,
@@ -255,11 +255,28 @@ export class MarkReviewPanel {
   }
 
   private async maybeAutoSave(): Promise<void> {
+    if (this.document.isUntitled) return;
     const autoSave = vscode.workspace
       .getConfiguration("markreview")
-      .get<boolean>("autoSaveOnAnnotate", false);
+      .get<boolean>("autoSaveOnAnnotate", true);
     if (autoSave) {
-      await this.document.save();
+      try {
+        await this.document.save();
+      } catch {
+        // Best-effort save
+      }
+    }
+  }
+
+  private static async ensureSavedBeforeAiHandoff(
+    document: vscode.TextDocument
+  ): Promise<void> {
+    if (!document.isUntitled && document.isDirty) {
+      try {
+        await document.save();
+      } catch {
+        // Best-effort save so external AI agents read up-to-date annotations
+      }
     }
   }
 
@@ -538,6 +555,7 @@ export class MarkReviewPanel {
   public static async copyAiPromptForDocument(
     document: vscode.TextDocument
   ): Promise<void> {
+    await MarkReviewPanel.ensureSavedBeforeAiHandoff(document);
     const { locale } = getPreviewConfig();
     const ui = getUiStrings(locale);
     const fileName = path.basename(document.fileName);
@@ -562,6 +580,7 @@ export class MarkReviewPanel {
   public static async copyFormalVerifyPromptForDocument(
     document: vscode.TextDocument
   ): Promise<void> {
+    await MarkReviewPanel.ensureSavedBeforeAiHandoff(document);
     const fileName = path.basename(document.fileName);
     const { syntax, locale } = getPreviewConfig();
     const ui = getUiStrings(locale);
@@ -584,6 +603,7 @@ export class MarkReviewPanel {
   public static async copyAiReviewerPromptForDocument(
     document: vscode.TextDocument
   ): Promise<void> {
+    await MarkReviewPanel.ensureSavedBeforeAiHandoff(document);
     const fileName = path.basename(document.fileName);
     const { syntax, locale } = getPreviewConfig();
     const ui = getUiStrings(locale);
