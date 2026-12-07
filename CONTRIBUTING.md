@@ -6,7 +6,7 @@ Thank you for your interest in contributing to **MarkReview**! Whether you are f
 
 1. Clone the repository and install dependencies:
    ```bash
-   git clone https://github.com/xd11012202/MarkReview.git
+   git clone https://github.com/JackWilson-AI/MarkReview.git
    cd MarkReview
    npm install
    ```
