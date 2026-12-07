@@ -6,14 +6,15 @@
 
 **Visual double-click Markdown review, color-coded inline annotations, and formal math verification (`SymPy` / `Z3` / `Lean 4`) in VS Code — 100% offline, Remote-SSH native, bilingual (EN / 简体中文), built for multi-AI collaboration.**
 
-[![VS Code Marketplace](https://img.shields.io/visual-studio-marketplace/v/xd11012202.markreview-ai?style=flat-square&label=VS%20Code%20Marketplace&color=007acc&logo=visualstudiocode)](https://marketplace.visualstudio.com/items?itemName=xd11012202.markreview-ai)
+[![VS Code Marketplace](https://vsmarketplacebadges.dev/version-short/xd11012202.markreview-ai.svg?style=flat-square&label=VS%20Code%20Marketplace&color=007acc)](https://marketplace.visualstudio.com/items?itemName=xd11012202.markreview-ai)
+[![VS Code Installs](https://vsmarketplacebadges.dev/installs-short/xd11012202.markreview-ai.svg?style=flat-square&label=VS%20Code%20Installs&color=0f766e)](https://marketplace.visualstudio.com/items?itemName=xd11012202.markreview-ai)
 [![Open VSX Registry](https://img.shields.io/open-vsx/v/xd11012202/markreview-ai?style=flat-square&label=Open%20VSX&color=a60ee5&logo=eclipseide)](https://open-vsx.org/extension/xd11012202/markreview-ai)
-[![Installs](https://img.shields.io/visual-studio-marketplace/i/xd11012202.markreview-ai?style=flat-square&color=0f766e)](https://marketplace.visualstudio.com/items?itemName=xd11012202.markreview-ai)
+[![Open VSX Downloads](https://img.shields.io/open-vsx/dt/xd11012202/markreview-ai?style=flat-square&label=Open%20VSX%20Downloads&color=7c3aed)](https://open-vsx.org/extension/xd11012202/markreview-ai)
+[![GitHub Stars](https://img.shields.io/github/stars/JackWilson-AI/MarkReview?style=flat-square&color=eab308)](https://github.com/JackWilson-AI/MarkReview/stargazers)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue?style=flat-square)](./LICENSE)
 [![100% Offline](https://img.shields.io/badge/privacy-100%25%20local%20%26%20offline-15803d?style=flat-square)](#open-source-spirit-privacy--attribution)
 [![Bilingual](https://img.shields.io/badge/i18n-English%20%7C%20%E7%AE%80%E4%BD%93%E4%B8%AD%E6%96%87-2563eb?style=flat-square)](#key-features)
 [![Remote-SSH](https://img.shields.io/badge/Remote--SSH-native-7c3aed?style=flat-square)](#key-features)
-[![GitHub Stars](https://img.shields.io/github/stars/xd11012202/MarkReview?style=flat-square&color=eab308)](https://github.com/xd11012202/MarkReview/stargazers)
 
 **English** · [简体中文](./README.zh-CN.md) · [Changelog](./CHANGELOG.md) · [Contributing](./CONTRIBUTING.md) · [Verification Skill](./skills/markreview-verify/SKILL.md)
 
@@ -26,7 +27,7 @@
 <div align="center">
   <img src="./media/demo.gif" alt="MarkReview v0.2.4 Demo" width="96%" />
   <br/>
-  <sub>🎬 <a href="https://github.com/xd11012202/MarkReview/releases/download/v0.2.4/MarkReview_Demo_v0.2.4.mp4">Download / Watch Full HD 1280×720 Demo Video (MP4, 4.4 MB)</a></sub>
+  <sub>🎬 <a href="https://github.com/JackWilson-AI/MarkReview/releases/download/v0.2.4/MarkReview_Demo_v0.2.4.mp4">Download / Watch Full HD 1280×720 Demo Video (MP4, 4.4 MB)</a></sub>
 </div>
 
 ---
@@ -116,12 +117,12 @@ Drop `skills/markreview-verify/` into your AI agent's skills directory to enable
 * Open any `.md` file and press **`Ctrl + Alt + R`** (`Cmd + Alt + R` on macOS).
 
 ### Option 2: Install Offline `.vsix` Package (Air-Gap / Intranet Ready)
-1. Download **`markreview-ai-0.2.4.vsix`** from [GitHub Releases](https://github.com/xd11012202/MarkReview/releases).
+1. Download **`markreview-ai-0.2.4.vsix`** from [GitHub Releases](https://github.com/JackWilson-AI/MarkReview/releases).
 2. In VS Code Extensions view, click **`...` → `Install from VSIX...`** (or run `code --install-extension markreview-ai-0.2.4.vsix`).
 
 ### Option 3: Build & Test from Source
 ```bash
-git clone https://github.com/xd11012202/MarkReview.git
+git clone https://github.com/JackWilson-AI/MarkReview.git
 cd MarkReview
 npm install
 npm run typecheck  # Strict TypeScript check

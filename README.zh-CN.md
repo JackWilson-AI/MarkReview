@@ -6,14 +6,15 @@
 
 **面向全行业 Markdown 写作、多 AI 协同审阅与公式形式化验证的 VS Code 可视化扩展（中/英全双语 · 100% 本地离线 · Remote-SSH 原生）**
 
-[![VS Code Marketplace](https://img.shields.io/visual-studio-marketplace/v/xd11012202.markreview-ai?style=flat-square&label=VS%20Code%20Marketplace&color=007acc&logo=visualstudiocode)](https://marketplace.visualstudio.com/items?itemName=xd11012202.markreview-ai)
+[![VS Code Marketplace](https://vsmarketplacebadges.dev/version-short/xd11012202.markreview-ai.svg?style=flat-square&label=VS%20Code%20Marketplace&color=007acc)](https://marketplace.visualstudio.com/items?itemName=xd11012202.markreview-ai)
+[![VS Code Installs](https://vsmarketplacebadges.dev/installs-short/xd11012202.markreview-ai.svg?style=flat-square&label=VS%20Code%20Installs&color=0f766e)](https://marketplace.visualstudio.com/items?itemName=xd11012202.markreview-ai)
 [![Open VSX Registry](https://img.shields.io/open-vsx/v/xd11012202/markreview-ai?style=flat-square&label=Open%20VSX&color=a60ee5&logo=eclipseide)](https://open-vsx.org/extension/xd11012202/markreview-ai)
-[![Installs](https://img.shields.io/visual-studio-marketplace/i/xd11012202.markreview-ai?style=flat-square&color=0f766e)](https://marketplace.visualstudio.com/items?itemName=xd11012202.markreview-ai)
+[![Open VSX Downloads](https://img.shields.io/open-vsx/dt/xd11012202/markreview-ai?style=flat-square&label=Open%20VSX%20Downloads&color=7c3aed)](https://open-vsx.org/extension/xd11012202/markreview-ai)
+[![GitHub Stars](https://img.shields.io/github/stars/JackWilson-AI/MarkReview?style=flat-square&color=eab308)](https://github.com/JackWilson-AI/MarkReview/stargazers)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue?style=flat-square)](./LICENSE)
 [![100% Offline](https://img.shields.io/badge/privacy-100%25%20local%20%26%20offline-15803d?style=flat-square)](#开源精神安全保密与版权声明)
 [![Bilingual](https://img.shields.io/badge/i18n-English%20%7C%20%E7%AE%80%E4%BD%93%E4%B8%AD%E6%96%87-2563eb?style=flat-square)](#核心特性)
 [![Remote-SSH](https://img.shields.io/badge/Remote--SSH-native-7c3aed?style=flat-square)](#核心特性)
-[![GitHub Stars](https://img.shields.io/github/stars/xd11012202/MarkReview?style=flat-square&color=eab308)](https://github.com/xd11012202/MarkReview/stargazers)
 
 [English](./README.md) · **简体中文** · [更新日志](./CHANGELOG.md) · [贡献指南](./CONTRIBUTING.md) · [配套验算 Skill](./skills/markreview-verify/SKILL.md)
 
@@ -26,7 +27,7 @@
 <div align="center">
   <img src="./media/demo.gif" alt="MarkReview v0.2.4 完整演示" width="96%" />
   <br/>
-  <sub>🎬 <a href="https://github.com/xd11012202/MarkReview/releases/download/v0.2.4/MarkReview_Demo_v0.2.4.mp4">点击观看 / 下载完整 1280×720 高清演示视频（MP4，4.4 MB）</a></sub>
+  <sub>🎬 <a href="https://github.com/JackWilson-AI/MarkReview/releases/download/v0.2.4/MarkReview_Demo_v0.2.4.mp4">点击观看 / 下载完整 1280×720 高清演示视频（MP4，4.4 MB）</a></sub>
 </div>
 
 ---
@@ -119,13 +120,13 @@
 
 ### 方式 2：安装 `.vsix` 离线包（支持断网/内网研究所）
 
-1. 从本仓库 [Releases](https://github.com/xd11012202/MarkReview/releases) 下载最新版 `markreview-ai-0.2.4.vsix`（约 470 KB）；
+1. 从本仓库 [Releases](https://github.com/JackWilson-AI/MarkReview/releases) 下载最新版 `markreview-ai-0.2.4.vsix`（约 470 KB）；
 2. 在 VS Code 扩展面板点右上角 **`...` → 「从 VSIX 安装...」** 选中文件，或在终端运行 `code --install-extension markreview-ai-0.2.4.vsix`。
 
 ### 方式 3：从源码本地构建
 
 ```bash
-git clone https://github.com/xd11012202/MarkReview.git
+git clone https://github.com/JackWilson-AI/MarkReview.git
 cd MarkReview
 npm install
 npm run typecheck  # TypeScript 严格类型检查

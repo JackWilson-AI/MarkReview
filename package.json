@@ -10,15 +10,15 @@
   },
   "author": {
     "name": "Xiangliang Xu",
-    "url": "https://github.com/xd11012202"
+    "url": "https://github.com/JackWilson-AI"
   },
   "repository": {
     "type": "git",
-    "url": "https://github.com/xd11012202/MarkReview.git"
+    "url": "https://github.com/JackWilson-AI/MarkReview.git"
   },
-  "homepage": "https://github.com/xd11012202/MarkReview#readme",
+  "homepage": "https://github.com/JackWilson-AI/MarkReview#readme",
   "bugs": {
-    "url": "https://github.com/xd11012202/MarkReview/issues"
+    "url": "https://github.com/JackWilson-AI/MarkReview/issues"
   },
   "license": "MIT",
   "icon": "media/icon.png",
