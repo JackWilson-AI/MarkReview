@@ -16,7 +16,7 @@
 [![Bilingual](https://img.shields.io/badge/i18n-English%20%7C%20%E7%AE%80%E4%BD%93%E4%B8%AD%E6%96%87-2563eb?style=flat-square)](#核心特性)
 [![Remote-SSH](https://img.shields.io/badge/Remote--SSH-native-7c3aed?style=flat-square)](#核心特性)
 
-[English](./README.md) · **简体中文** · [更新日志](./CHANGELOG.md) · [贡献指南](./CONTRIBUTING.md) · [配套验算 Skill](./skills/markreview-verify/SKILL.md)
+[English](./README.md) · **简体中文** · [更新日志](./CHANGELOG.md) · [贡献指南](./CONTRIBUTING.md) · [配套验算 Skill](./skills/markreview-verify/SKILL.md) · [姐妹项目：PDFReview](https://github.com/JackWilson-AI/PDFReview)
 
 </div>
 
@@ -134,6 +134,16 @@ npm run build      # esbuild 打包扩展、Webview 与离线 KaTeX 资源
 npm test           # 运行 node:test 自动化单元测试
 npm run package    # 打包生成 .vsix 离线安装包
 ```
+
+---
+
+## 姐妹项目：PDFReview
+
+如果你需要对 **编译后的 PDF**（LaTeX/Typst 论文终稿、审稿回复信、学位论文、项目申报书或文献阅读）使用同样的可视化批注 + AI 闭环修订体验：
+
+欢迎使用同系列姐妹插件 [**PDFReview**](https://github.com/JackWilson-AI/PDFReview)（`xd11012202.pdfreview-ai`）——在 VS Code / Cursor / Antigravity 中提供 Word 式无锁划词审阅、图表坐标贴便签、`.review.md` 与 AI 双向 `[x]` 同步，以及支持本地 Ollama 隐私模式的流式划词翻译（同样原生支持 Remote-SSH 与中英一键切换）：
+
+* [GitHub 仓库](https://github.com/JackWilson-AI/PDFReview) · [VS Code Marketplace](https://marketplace.visualstudio.com/items?itemName=xd11012202.pdfreview-ai) · [Open VSX Registry](https://open-vsx.org/extension/xd11012202/pdfreview-ai)
 
 ---
 
