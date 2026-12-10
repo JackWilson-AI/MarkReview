@@ -16,7 +16,7 @@
 [![Bilingual](https://img.shields.io/badge/i18n-English%20%7C%20%E7%AE%80%E4%BD%93%E4%B8%AD%E6%96%87-2563eb?style=flat-square)](#核心特性)
 [![Remote-SSH](https://img.shields.io/badge/Remote--SSH-native-7c3aed?style=flat-square)](#核心特性)
 
-[English](./README.md) · **简体中文** · [更新日志](./CHANGELOG.md) · [贡献指南](./CONTRIBUTING.md) · [配套验算 Skill](./skills/markreview-verify/SKILL.md) · [姐妹项目：PDFReview](https://github.com/JackWilson-AI/PDFReview)
+[English](./README.md) · **简体中文** · [更新日志](./CHANGELOG.md) · [参与共创](./CONTRIBUTING.md) · [社区讨论](https://github.com/JackWilson-AI/MarkReview/discussions) · [配套验算 Skill](./skills/markreview-verify/SKILL.md) · [姐妹项目：PDFReview](https://github.com/JackWilson-AI/PDFReview)
 
 </div>
 
@@ -144,6 +144,20 @@ npm run package    # 打包生成 .vsix 离线安装包
 欢迎使用同系列姐妹插件 [**PDFReview**](https://github.com/JackWilson-AI/PDFReview)（`xd11012202.pdfreview-ai`）——在 VS Code / Cursor / Antigravity 中提供 Word 式无锁划词审阅、图表坐标贴便签、`.review.md` 与 AI 双向 `[x]` 同步，以及支持本地 Ollama 隐私模式的流式划词翻译（同样原生支持 Remote-SSH 与中英一键切换）：
 
 * [GitHub 仓库](https://github.com/JackWilson-AI/PDFReview) · [VS Code Marketplace](https://marketplace.visualstudio.com/items?itemName=xd11012202.pdfreview-ai) · [Open VSX Registry](https://open-vsx.org/extension/xd11012202/pdfreview-ai)
+
+---
+
+## 欢迎共创与贡献者
+
+**MarkReview** 长期欢迎有实质性贡献的开源共创者！无论是打磨形式化公式验算（`SymPy` / `Z3` / `Lean 4`）与通用 Agent Skill、扩展 Markdown 渲染特性、优化多 AI 协作 Prompt、新增界面语言，还是修复 Bug 与完善测试：
+
+- 请先查看 **[贡献与共创指南（CONTRIBUTING.md）](./CONTRIBUTING.md)**（`npm install` → `npm run typecheck && npm run build && npm test`）。
+- 欢迎认领带有 [`good first issue`](https://github.com/JackWilson-AI/MarkReview/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22) / [`help wanted`](https://github.com/JackWilson-AI/MarkReview/issues?q=is%3Aissue+is%3Aopen+label%3A%22help+wanted%22) 标签的任务，或在 **[Discussions 讨论区](https://github.com/JackWilson-AI/MarkReview/discussions)** 发起功能共创与讨论。
+- 每一份合入 `main` 分支的 Pull Request 都会**自动计入 GitHub 官方「贡献者」列表**与下方贡献者墙：
+
+<a href="https://github.com/JackWilson-AI/MarkReview/graphs/contributors">
+  <img src="https://contrib.rocks/image?repo=JackWilson-AI/MarkReview" alt="MarkReview 贡献者" />
+</a>
 
 ---
 

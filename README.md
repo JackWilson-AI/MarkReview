@@ -16,7 +16,7 @@
 [![Bilingual](https://img.shields.io/badge/i18n-English%20%7C%20%E7%AE%80%E4%BD%93%E4%B8%AD%E6%96%87-2563eb?style=flat-square)](#key-features)
 [![Remote-SSH](https://img.shields.io/badge/Remote--SSH-native-7c3aed?style=flat-square)](#key-features)
 
-**English** · [简体中文](./README.zh-CN.md) · [Changelog](./CHANGELOG.md) · [Contributing](./CONTRIBUTING.md) · [Verification Skill](./skills/markreview-verify/SKILL.md) · [Sister Project: PDFReview](https://github.com/JackWilson-AI/PDFReview)
+**English** · [简体中文](./README.zh-CN.md) · [Changelog](./CHANGELOG.md) · [Contributing](./CONTRIBUTING.md) · [Discussions](https://github.com/JackWilson-AI/MarkReview/discussions) · [Verification Skill](./skills/markreview-verify/SKILL.md) · [Sister Project: PDFReview](https://github.com/JackWilson-AI/PDFReview)
 
 </div>
 
@@ -140,6 +140,20 @@ Need the same visual review + AI closed-loop workflow for **compiled PDFs** (LaT
 Check out [**PDFReview**](https://github.com/JackWilson-AI/PDFReview) (`xd11012202.pdfreview-ai`) — Word-style visual PDF redlining, coordinate figure/equation pin notes, live two-way `.review.md` checklists, and real-time streaming AI / offline Ollama translation, built for the exact same VS Code / Cursor / Antigravity + Remote-SSH workflow:
 
 * [GitHub Repository](https://github.com/JackWilson-AI/PDFReview) · [VS Code Marketplace](https://marketplace.visualstudio.com/items?itemName=xd11012202.pdfreview-ai) · [Open VSX Registry](https://open-vsx.org/extension/xd11012202/pdfreview-ai)
+
+---
+
+## Co-Creation & Contributors
+
+**MarkReview** welcomes open-source co-creators! Whether you want to enhance formal math verification (`SymPy` / `Z3` / `Lean 4`), add new Markdown extensions, refine AI collaboration prompts, localize the UI, or improve performance:
+
+- Read the **[Contributing Guide](./CONTRIBUTING.md)** (`npm install` → `npm run typecheck && npm run build && npm test`).
+- Claim an open task labeled [`good first issue`](https://github.com/JackWilson-AI/MarkReview/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22) / [`help wanted`](https://github.com/JackWilson-AI/MarkReview/issues?q=is%3Aissue+is%3Aopen+label%3A%22help+wanted%22), or pitch ideas in **[Discussions](https://github.com/JackWilson-AI/MarkReview/discussions)**.
+- Every merged PR is automatically credited in GitHub's **Contributors** list and below:
+
+<a href="https://github.com/JackWilson-AI/MarkReview/graphs/contributors">
+  <img src="https://contrib.rocks/image?repo=JackWilson-AI/MarkReview" alt="MarkReview Contributors" />
+</a>
 
 ---
 
