@@ -278,3 +278,80 @@ test("bilingual English formatting, cross-language round-trip, and English AI Pr
   assert.match(reviewerPromptEn.prompt, /rigorous top-venue peer reviewer/);
   assert.match(reviewerPromptEn.prompt, /Reviewer Critique:/);
 });
+
+test("cross-language round-trip compatibility across ja, zh-TW, de, fr, and ko", () => {
+  const locales = ["ja", "zh-TW", "de", "fr", "ko"];
+  const syntaxes = ["span", "blockquote", "criticmarkup"];
+  const samplesByLocale = {
+    ja: {
+      note: "注釈テスト：数式 $R_s$ と境界条件を確認する",
+      verify: "導出と不等式 $\\bar{W} \\ge \\bar{t}/2$ を検証する",
+    },
+    "zh-TW": {
+      note: "註釋測試：檢查符號 $R_s$ 與邊界條件",
+      verify: "驗證推導與不等式 $\\bar{W} \\ge \\bar{t}/2$",
+    },
+    de: {
+      note: "Prüfhinweis: Formel $R_s$, Übung, Größe & Maß prüfen",
+      verify: "Ungleichung $\\bar{W} \\ge \\bar{t}/2$ für Grenzfälle prüfen",
+    },
+    fr: {
+      note: "Note de revue : vérifier $R_s$, accentuation éèçà et cas limites",
+      verify: "Vérifier l'inégalité $\\bar{W} \\ge \\bar{t}/2$ sur les bornes",
+    },
+    ko: {
+      note: "주석 테스트: 수식 $R_s$ 및 경계 조건 확인",
+      verify: "부등식 $\\bar{W} \\ge \\bar{t}/2$ 및 수치 예시 검증",
+    },
+  };
+
+  for (const locale of locales) {
+    const sample = samplesByLocale[locale];
+    for (const syntax of syntaxes) {
+      const formattedNote = formatAnnotation("note", sample.note, syntax, { locale });
+      const parsedNote = extractAnnotations(`Paragraph.\n\n${formattedNote}\n`);
+      assert.equal(parsedNote.length, 1, `Failed note parse for ${locale}/${syntax}`);
+      assert.equal(parsedNote[0].tag, "note");
+      assert.equal(parsedNote[0].syntax, syntax);
+      assert.equal(parsedNote[0].text, sample.note);
+
+      // Second round-trip: re-format parsed result and re-extract
+      const reFormattedNote = formatAnnotation(
+        parsedNote[0].tag,
+        parsedNote[0].text,
+        parsedNote[0].syntax,
+        { locale },
+      );
+      const reParsedNote = extractAnnotations(`Paragraph.\n\n${reFormattedNote}\n`);
+      assert.equal(reParsedNote.length, 1);
+      assert.equal(reParsedNote[0].text, parsedNote[0].text);
+
+      const formattedVerify = formatAnnotation("verify", sample.verify, syntax, {
+        verifyTool: "SymPy+Z3",
+        verifyStatus: "pending",
+        locale,
+      });
+      const parsedVerify = extractAnnotations(`$$E=mc^2$$\n\n${formattedVerify}\n`);
+      assert.equal(parsedVerify.length, 1, `Failed verify parse for ${locale}/${syntax}`);
+      assert.equal(parsedVerify[0].tag, "verify");
+      assert.equal(parsedVerify[0].syntax, syntax);
+      assert.equal(parsedVerify[0].text, sample.verify);
+    }
+
+    const doc = [
+      "## Section",
+      "",
+      formatAnnotation("note", sample.note, "span", { locale }),
+      "",
+      formatAnnotation("verify", sample.verify, "blockquote", {
+        verifyTool: "Lean 4",
+        verifyStatus: "verified",
+        locale,
+      }),
+    ].join("\n");
+
+    const stripped = stripAllAnnotations(doc);
+    assert.doesNotMatch(stripped, /注釈テスト|註釋測試|Prüfhinweis|Note de revue|주석 테스트/);
+    assert.match(stripped, /## Section/);
+  }
+});
