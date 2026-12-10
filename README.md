@@ -150,6 +150,7 @@ Check out [**PDFReview**](https://github.com/JackWilson-AI/PDFReview) (`xd110122
 - Read the **[Contributing Guide](./CONTRIBUTING.md)** (`npm install` → `npm run typecheck && npm run build && npm test`).
 - Claim an open task labeled [`good first issue`](https://github.com/JackWilson-AI/MarkReview/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22) / [`help wanted`](https://github.com/JackWilson-AI/MarkReview/issues?q=is%3Aissue+is%3Aopen+label%3A%22help+wanted%22), or pitch ideas in **[Discussions](https://github.com/JackWilson-AI/MarkReview/discussions)**.
 - Every merged PR is automatically credited in GitHub's **Contributors** list and below:
+- **Core Co-Creators**: [@JackWilson-AI](https://github.com/JackWilson-AI), [@zhenxing-Zhang](https://github.com/zhenxing-Zhang), [@Echo-Beauty](https://github.com/Echo-Beauty)
 
 <a href="https://github.com/JackWilson-AI/MarkReview/graphs/contributors">
   <img src="https://contrib.rocks/image?repo=JackWilson-AI/MarkReview" alt="MarkReview Contributors" />
