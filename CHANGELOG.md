@@ -2,6 +2,14 @@
 
 All notable changes to **MarkReview** are documented in this file.
 
+## [0.2.5] - 2026-12-14
+
+### Added
+- **Preview Zoom Controls (`− 100% +` & `Ctrl + Mouse Wheel`)**:
+  - Added a compact segmented **`− | 100% | +`** zoom pill right next to the `中 | EN` switcher on the preview toolbar top row (clicks step by `10%`, clicking the percentage resets to `100%`, zero extra height in narrow split panes).
+  - Added **`Ctrl + Mouse Wheel`** (plus macOS trackpad pinch-to-zoom) and **`Ctrl + + / - / 0`** keyboard shortcuts scoped cleanly to the MarkReview preview pane, with a transient zoom HUD badge (`70%`–`180%`).
+  - Vector font/KaTeX reflow scaling (no blurry CSS transforms or horizontal scrollbars), debounced and persisted automatically to `markreview.fontSize` (`10`–`28px`).
+
 ## [0.2.4] - 2026-12-04
 
 ### Improved

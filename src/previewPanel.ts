@@ -549,6 +549,17 @@ export class MarkReviewPanel {
         }
         break;
       }
+
+      case "setFontSize": {
+        const raw = Number(msg.fontSize);
+        if (Number.isFinite(raw)) {
+          const clamped = Math.round(Math.min(28, Math.max(10, raw)) * 10) / 10;
+          await vscode.workspace
+            .getConfiguration("markreview")
+            .update("fontSize", clamped, vscode.ConfigurationTarget.Global);
+        }
+        break;
+      }
     }
   }
 
@@ -694,9 +705,16 @@ export class MarkReviewPanel {
         </button>
         <div class="mr-dropdown-menu" id="mr-ann-menu" hidden></div>
       </div>
-      <div class="mr-lang-switch" id="mr-lang-switch" role="group" aria-label="Language" title="${ui.langSwitchTitle}">
-        <button type="button" class="mr-lang-opt${initLocale === "zh-CN" ? " is-active" : ""}" id="mr-lang-zh" data-locale="zh-CN" title="${ui.langZhTitle}" aria-pressed="${initLocale === "zh-CN"}">中</button>
-        <button type="button" class="mr-lang-opt${initLocale === "en" ? " is-active" : ""}" id="mr-lang-en" data-locale="en" title="${ui.langEnTitle}" aria-pressed="${initLocale === "en"}">EN</button>
+      <div class="mr-toolbar-utils">
+        <div class="mr-zoom-group" id="mr-zoom-group" role="group" aria-label="Zoom">
+          <button type="button" class="mr-zoom-btn" id="mr-zoom-out" title="${ui.zoomOutTitle}" aria-label="${ui.zoomOutTitle}">−</button>
+          <button type="button" class="mr-zoom-val" id="mr-zoom-reset" title="${ui.zoomResetTitle}">100%</button>
+          <button type="button" class="mr-zoom-btn" id="mr-zoom-in" title="${ui.zoomInTitle}" aria-label="${ui.zoomInTitle}">+</button>
+        </div>
+        <div class="mr-lang-switch" id="mr-lang-switch" role="group" aria-label="Language" title="${ui.langSwitchTitle}">
+          <button type="button" class="mr-lang-opt${initLocale === "zh-CN" ? " is-active" : ""}" id="mr-lang-zh" data-locale="zh-CN" title="${ui.langZhTitle}" aria-pressed="${initLocale === "zh-CN"}">中</button>
+          <button type="button" class="mr-lang-opt${initLocale === "en" ? " is-active" : ""}" id="mr-lang-en" data-locale="en" title="${ui.langEnTitle}" aria-pressed="${initLocale === "en"}">EN</button>
+        </div>
       </div>
     </div>
     <div class="mr-toolbar-right">
@@ -733,6 +751,7 @@ export class MarkReviewPanel {
       ${ui.footerHintHtml}
     </footer>
   </main>
+  <div class="mr-zoom-hud" id="mr-zoom-hud" aria-live="polite" hidden>100%</div>
 
   <script nonce="${nonce}">window.__MR_TAG_PRESETS__ = ${presetsJson}; window.__MR_VERIFY_TOOLS__ = ${verifyToolsJson}; window.__MR_VERIFY_STATUS__ = ${verifyStatusJson};</script>
   <script nonce="${nonce}" src="${scriptUri}"></script>

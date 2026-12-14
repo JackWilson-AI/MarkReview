@@ -67,6 +67,9 @@ export interface UiStrings {
   langSwitchTitle: string;
   langZhTitle: string;
   langEnTitle: string;
+  zoomOutTitle: string;
+  zoomResetTitle: string;
+  zoomInTitle: string;
   footerHintHtml: string;
   hoverVerifyLabel: string;
   hoverVerifyTitle: string;
@@ -138,8 +141,11 @@ const ZH_UI: UiStrings = {
   langSwitchTitle: "一键切换界面、标签与 AI Prompt 语言（中 / EN）",
   langZhTitle: "切换为简体中文（即时生效）",
   langEnTitle: "切换为 English（即时生效）",
+  zoomOutTitle: "缩小预览（Ctrl + 滚轮向下 / Ctrl + -）",
+  zoomResetTitle: "点击重置缩放至 100%（Ctrl + 0 · 也支持 Ctrl + 滚轮）",
+  zoomInTitle: "放大预览（Ctrl + 滚轮向上 / Ctrl + +）",
   footerHintHtml:
-    "💡 双击任意段落添加批注（<code>Alt+1~5</code> 切换标签，<code>Ctrl+Enter</code> 保存，<code>Ctrl+Z</code> 撤回）· 公式块悬停可一键发起 <code>🔬 验算</code>",
+    "💡 双击任意段落添加批注（<code>Alt+1~5</code> 切换标签，<code>Ctrl+Enter</code> 保存，<code>Ctrl+Z</code> 撤回）· 公式块悬停一键 <code>🔬 验算</code> · <code>Ctrl+滚轮</code> 缩放预览",
   hoverVerifyLabel: "🔬 验算",
   hoverVerifyTitle: "对该公式发起形式化验证（SymPy / Z3 / Lean 4）",
   hoverAddLabel: "✎ 批注",
@@ -222,8 +228,11 @@ const EN_UI: UiStrings = {
   langSwitchTitle: "Switch interface, tags & AI Prompt language (中文 / EN)",
   langZhTitle: "Switch to Simplified Chinese (instant)",
   langEnTitle: "Switch to English (instant)",
+  zoomOutTitle: "Zoom out preview (Ctrl + Wheel Down / Ctrl + -)",
+  zoomResetTitle: "Click to reset zoom to 100% (Ctrl + 0 · Ctrl + Wheel supported)",
+  zoomInTitle: "Zoom in preview (Ctrl + Wheel Up / Ctrl + +)",
   footerHintHtml:
-    "💡 Double-click any paragraph to annotate (<code>Alt+1~5</code> tags, <code>Ctrl+Enter</code> save, <code>Ctrl+Z</code> undo) · Hover math blocks for <code>🔬 Verify</code>",
+    "💡 Double-click any paragraph to annotate (<code>Alt+1~5</code> tags, <code>Ctrl+Enter</code> save, <code>Ctrl+Z</code> undo) · Hover math for <code>🔬 Verify</code> · <code>Ctrl+Wheel</code> to zoom",
   hoverVerifyLabel: "🔬 Verify",
   hoverVerifyTitle: "Start formal math verification (SymPy / Z3 / Lean 4)",
   hoverAddLabel: "✎ Note",
