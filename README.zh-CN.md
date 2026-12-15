@@ -24,10 +24,15 @@
 
 > **双击右侧渲染段落 → 原位弹出彩色批注 / 验算框 → `Ctrl+Enter` 精准写回左侧 `.md` 源码 → Claude Code / Antigravity / Cursor / Codex 调本地终端实测并回写验证证据。**
 
+> **🆕 v0.2.5 最新更新 — 预览区矢量自由缩放（`− 100% +` & `Ctrl + 滚轮`）**：
+> - **顶栏缩放控件（`− | 100% | +`）**：紧邻右上角 `中 | EN` 按钮，点击步进 `10%`，点百分比一键归位 `100%`，窄分屏零增高。
+> - **`Ctrl + 鼠标滚轮` 与快捷键（`Ctrl + +/-/0`）**：支持正文与 KaTeX 数学公式矢量无损重排缩放（`70%`–`180%`，无模糊、无横向滚动条），附带悬浮缩放比例 HUD 并自动记忆到 `markreview.fontSize`。
+> - **全链路协作体验**：内置清爽 1 行 `MarkReview ▸` 右键子菜单、批注/复制 Prompt 前自动落盘防冲突、顶栏 `中 | EN` 秒切与 VS Code `>= 1.70.0` 广兼容。（[查看完整更新日志](./CHANGELOG.md)）
+
 <div align="center">
-  <img src="./media/demo.gif" alt="MarkReview v0.2.4 完整演示" width="96%" />
+  <img src="./media/demo.gif" alt="MarkReview v0.2.5 全功能演示" width="96%" />
   <br/>
-  <sub>🎬 <a href="https://github.com/JackWilson-AI/MarkReview/releases/download/v0.2.4/MarkReview_Demo_v0.2.4.mp4">点击观看 / 下载完整 1280×720 高清演示视频（MP4，4.4 MB）</a></sub>
+  <sub>🎬 <a href="https://github.com/JackWilson-AI/MarkReview/releases/download/v0.2.5/MarkReview_Demo_v0.2.5.mp4">点击观看 / 下载完整 1280×720 高清演示视频（MP4，5.2 MB）</a></sub>
 </div>
 
 ---
@@ -53,8 +58,9 @@
   1. **📋 双签批注处理 Prompt**：自动汇总全文未处理批注及待验公式（附章节、段落锚点 `<!-- [S2.3-P2] -->`、行号与原文/公式摘录）；
   2. **🔬 公式形式化验算 Prompt**：内建严格防作弊纪律（严禁口算、必须调终端实测、Lean 4 强制零 `sorry`/自定义 `axiom`、防形式化失真），实测完毕自动按协议回写绿标或红标反例；
   3. **🟣 AI 审稿人通读 Prompt**：一键召唤 Claude Code / Antigravity / Cursor / Codex 扮演顶刊审稿人 / 资深架构师通读全文，直接在薄弱段落下方写入紫色审稿卡片。
-* **🌐 插件本体中/英全双语（自动跟随 + 顶栏一键秒切 + 跨语言互认）**：默认跟随 VS Code 语言（`markreview.locale: "auto"`），并在预览顶栏内置小巧的 **`中 | EN`** 一键切换按钮，英文版 VS Code 也能 1 秒切换中文界面、标签与 Prompt；同一份文档中混排中英文批注与验算卡片 100% 双向兼容解析！
-* **🚀 60fps 块级增量渲染 + 离线 KaTeX 缓存**：单段编辑仅局部重绘变动 DOM（`< 8ms`），内置全部 KaTeX CSS 与 20 份 `.woff2` 字体，仅约 435 KB 极致轻量。
+* **🔍 预览区矢量自由缩放（`− 100% +` & `Ctrl + 鼠标滚轮`）**：预览顶栏右上角一键点击 `−` / `+`（或点击百分比重置 `100%`），同时支持 **`Ctrl + 鼠标滚轮`**（macOS 触控板双指捏合）与 **`Ctrl + +/-/0`**，正文与 KaTeX 公式矢量同步重排无模糊（`70%`–`180%`），自动持久化到 `markreview.fontSize`。
+* **🌐 插件本体中/英全双语 + 清爽 1 行右键子菜单**：默认跟随 VS Code 语言（`markreview.locale: "auto"`），顶栏内置 **`中 | EN`** 一键秒切、同一文档中英文卡片 100% 互认，编辑器右键菜单收敛为 1 行 **`MarkReview ▸`** 子菜单不杂乱。
+* **🚀 60fps 块级增量渲染 + 自动保存 + 离线 KaTeX 缓存**：单段编辑仅局部重绘变动 DOM（`< 8ms`），写批注与复制 AI Prompt 前自动保存 `.md` 消除外部 Agent 冲突（保留 `Ctrl+Z` 撤回），内置全部 KaTeX CSS 与 20 份 `.woff2` 字体（约 472 KB），兼容 VS Code `>= 1.70.0`。
 * **🌐 Remote-SSH 原生友好**：`extensionKind: ["ui", "workspace"]`，装在本地一次即可无缝服务所有远程开发机 / GPU 服务器上的 `.md` 文件。
 * **🧹 一键导出纯净稿 + 3 种源码语法 + 双主题切换**：一键剥离全部批注与验算卡片生成 `*_clean.md`；支持 **彩色 `span`（MPE / GitHub 兼容）**、**纯 Markdown 引用**、**CriticMarkup `{>><<}`** 三种写入语法，以及 **☀️ 论文白纸 / 🌙 跟随深色** 自由切换。
 
@@ -65,12 +71,8 @@
 | 🔬 AI 实测回写 `SymPy+Z3 · ✅ 已通过` 卡片 | 📋 顶栏三合一 AI Prompt 下拉菜单（窄屏防裁切） |
 | :---: | :---: |
 | <img src="./media/screenshots/01-formal-verify-passed.png" alt="Formal Verify Passed" width="100%" /> | <img src="./media/screenshots/02-ai-prompt-menu.png" alt="AI Prompt Menu" width="100%" /> |
-
-<details>
-<summary>点击查看：终端 AI Agent（SymPy + Z3）实测验算闭环示意</summary>
-<br/>
-<img src="./media/screenshots/03-terminal-verify-loop.png" alt="Terminal Formal Verification Loop" width="100%" />
-</details>
+| **🔍 顶栏 `− 135% +` 与 `Ctrl+滚轮` 矢量缩放 HUD** | **💻 终端 AI Agent（SymPy + Z3）实测验算闭环** |
+| <img src="./media/screenshots/04-zoom-and-bilingual.png" alt="预览缩放与双语切换" width="100%" /> | <img src="./media/screenshots/03-terminal-verify-loop.png" alt="Terminal Formal Verification Loop" width="100%" /> |
 
 ---
 
@@ -141,7 +143,7 @@ npm run package    # 打包生成 .vsix 离线安装包
 
 如果你需要对 **编译后的 PDF**（LaTeX/Typst 论文终稿、审稿回复信、学位论文、项目申报书或文献阅读）使用同样的可视化批注 + AI 闭环修订体验：
 
-欢迎使用同系列姐妹插件 [**PDFReview**](https://github.com/JackWilson-AI/PDFReview)（`xd11012202.pdfreview-ai`）——在 VS Code / Cursor / Antigravity 中提供 Word 式无锁划词审阅、图表坐标贴便签、`.review.md` 与 AI 双向 `[x]` 同步，以及支持本地 Ollama 隐私模式的流式划词翻译（同样原生支持 Remote-SSH 与中英一键切换）：
+欢迎使用同系列姐妹插件 [**PDFReview**](https://github.com/JackWilson-AI/PDFReview)（`xd11012202.pdfreview-ai`）——在 VS Code / Cursor / Antigravity 中提供 Word 式无锁划词审阅、气泡原地卡片、可拖拽图片/表格框选与 PNG 裁图、内置离线 MathLive 所见即所得公式编辑器、**点击 PDF 秒级精准导航 LaTeX 源码（SyncTeX 分屏联动）**、`.review.md` 与 AI 双向 `[x]` 同步，以及支持本地 Ollama 隐私模式的流式划词翻译：
 
 * [GitHub 仓库](https://github.com/JackWilson-AI/PDFReview) · [VS Code Marketplace](https://marketplace.visualstudio.com/items?itemName=xd11012202.pdfreview-ai) · [Open VSX Registry](https://open-vsx.org/extension/xd11012202/pdfreview-ai)
 

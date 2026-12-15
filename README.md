@@ -24,10 +24,15 @@
 
 > **Double-click any rendered paragraph → Drop color-coded annotations or formal math checks → Atomic write-back to `.md` (`Ctrl+Z` undoable) → Hand off directly to Claude Code / Antigravity / Cursor / Codex.**
 
+> **🆕 What's New in v0.2.5 — Smooth Preview Zoom Controls & Full Feature Showcase**:
+> - **Toolbar Zoom Pill (`− | 100% | +`)**: Compact segmented zoom control right next to `中 | EN` on the preview toolbar top row (`10%` per click, click percentage to reset to `100%`, narrow-pane safe).
+> - **`Ctrl + Mouse Wheel` & Keyboard Zoom (`Ctrl + +/-/0`)**: Smooth vector font & KaTeX reflow scaling (`70%`–`180%`, zero blurry transforms or horizontal scrollbars) with a floating Zoom HUD badge, automatically persisted to `markreview.fontSize`.
+> - **Zero-Friction External AI Sync (`v0.2.4`) + 1-Row `MarkReview ▸` Context Submenu (`v0.2.2`) + Instant `中 | EN` Switcher (`v0.2.3`)**: Auto-saves `.md` on annotate and before copying AI Prompts, with broad VS Code `>= 1.70.0` compatibility. ([Full Changelog](./CHANGELOG.md))
+
 <div align="center">
-  <img src="./media/demo.gif" alt="MarkReview v0.2.4 Demo" width="96%" />
+  <img src="./media/demo.gif" alt="MarkReview v0.2.5 Full Feature Demo" width="96%" />
   <br/>
-  <sub>🎬 <a href="https://github.com/JackWilson-AI/MarkReview/releases/download/v0.2.4/MarkReview_Demo_v0.2.4.mp4">Download / Watch Full HD 1280×720 Demo Video (MP4, 4.4 MB)</a></sub>
+  <sub>🎬 <a href="https://github.com/JackWilson-AI/MarkReview/releases/download/v0.2.5/MarkReview_Demo_v0.2.5.mp4">Download / Watch Full HD 1280×720 Demo Video (MP4, 5.2 MB)</a></sub>
 </div>
 
 ---
@@ -53,8 +58,9 @@ Anyone who writes, reviews, verifies, or co-authors Markdown documents in VS Cod
   1. **📋 Review Handoff Prompt** — groups all unresolved annotations & pending formula checks by priority with headings, paragraph anchors (`<!-- [S2.3-P2] -->`), line numbers, and excerpts;
   2. **🔬 Formal Math Verification Prompt** — enforces an **Anti-Hallucination Protocol** (never verify by mental math alone; execute local `SymPy`/`NumPy`/`Z3`/`Lean 4`; zero Lean `sorry`/custom `axiom`; prevent formalization drift) with exact write-back examples;
   3. **🟣 AI Reviewer Audit Prompt** — instructs your AI agent to audit the manuscript as a rigorous peer reviewer / staff architect and insert purple critique cards directly below weak sections.
-* **🌐 Full Bilingual Support (`English` / `简体中文`)**: Automatically follows your VS Code display language (`markreview.locale: "auto"`), plus a one-click **`中 | EN`** segmented switch right on the preview toolbar for instant switching anytime. Cross-language parsing seamlessly recognizes both English and Chinese cards in shared documents!
-* **🚀 60fps Incremental Patching + Memoized Offline KaTeX**: Only modified DOM blocks repaint (`< 8ms`), running in the local UI host (`extensionKind: ["ui", "workspace"]`) for lag-free **Remote-SSH** workflows (~435 KB total VSIX size).
+* **🔍 Vector Preview Zoom Controls (`− 100% +` & `Ctrl + Mouse Wheel`)**: Scale preview typography and KaTeX equations smoothly (`70%`–`180%`) via top-bar `− 100% +` buttons, `Ctrl + Mouse Wheel` (or macOS pinch-to-zoom), and `Ctrl + + / - / 0`, with a floating Zoom HUD badge and automatic persistence to `markreview.fontSize`—zero blur or horizontal scrollbars.
+* **🌐 Full Bilingual Support (`English` / `简体中文`) & Clean 1-Row Right-Click Submenu**: Automatically follows VS Code display language (`markreview.locale: "auto"`), with a one-click **`中 | EN`** toolbar toggle, cross-language card interoperability, and a clutter-free 1-row **`MarkReview ▸`** editor context submenu.
+* **🚀 60fps Incremental Patching, Auto-Save & Offline KaTeX**: Only modified DOM blocks repaint (`< 8ms`), auto-saves `.md` before external AI handoffs (keeping `Ctrl+Z` undo intact), bundles all KaTeX CSS & 20 `.woff2` fonts (~472 KB), supports VS Code `>= 1.70.0`, and runs natively on **Remote-SSH** (`extensionKind: ["ui", "workspace"]`).
 * **🧹 One-Click Clean Export, 3 Syntaxes & Dual Themes**: Strip all annotations & verification cards into `*_clean.md` in one click; switch freely between colored HTML `<span>` (MPE & GitHub compatible), pure Markdown blockquotes (`> **[Tag]**: ...`), and CriticMarkup (`{>>...<<}`), plus **☀️ Paper / 🌙 Dark** themes.
 
 ---
@@ -64,12 +70,8 @@ Anyone who writes, reviews, verifies, or co-authors Markdown documents in VS Cod
 | 🔬 Verified Formula Card (`SymPy+Z3 · ✅ Verified`) | 📋 3-in-1 AI Collaboration Prompt Menu |
 | :---: | :---: |
 | <img src="./media/screenshots/01-formal-verify-passed.png" alt="Formal Verify Passed" width="100%" /> | <img src="./media/screenshots/02-ai-prompt-menu.png" alt="AI Prompt Menu" width="100%" /> |
-
-<details>
-<summary>View: Terminal AI Agent (SymPy + Z3) Formal Verification Closed Loop</summary>
-<br/>
-<img src="./media/screenshots/03-terminal-verify-loop.png" alt="Terminal Formal Verification Loop" width="100%" />
-</details>
+| **🔍 Preview Zoom Controls (`− 135% +` & `Ctrl+Wheel` HUD)** | **💻 Terminal AI Agent (`SymPy + Z3`) Verification Loop** |
+| <img src="./media/screenshots/04-zoom-and-bilingual.png" alt="Preview Zoom Controls and Bilingual Switcher" width="100%" /> | <img src="./media/screenshots/03-terminal-verify-loop.png" alt="Terminal Formal Verification Loop" width="100%" /> |
 
 ---
 
@@ -137,7 +139,7 @@ npm run package    # Package offline .vsix
 
 Need the same visual review + AI closed-loop workflow for **compiled PDFs** (LaTeX/Typst manuscripts, reviewer response letters, theses, proposals, or technical papers)?
 
-Check out [**PDFReview**](https://github.com/JackWilson-AI/PDFReview) (`xd11012202.pdfreview-ai`) — Word-style visual PDF redlining, coordinate figure/equation pin notes, live two-way `.review.md` checklists, and real-time streaming AI / offline Ollama translation, built for the exact same VS Code / Cursor / Antigravity + Remote-SSH workflow:
+Check out [**PDFReview**](https://github.com/JackWilson-AI/PDFReview) (`xd11012202.pdfreview-ai`) — Word-style visual PDF redlining, Bubble in-place cards, draggable figure/table boxes with PNG snapshots, offline MathLive formula editor, instant **Click-to-LaTeX SyncTeX** split navigation (`Ctrl+Click` & plain-click sync), live two-way `.review.md` checklists, and real-time streaming AI / offline Ollama translation:
 
 * [GitHub Repository](https://github.com/JackWilson-AI/PDFReview) · [VS Code Marketplace](https://marketplace.visualstudio.com/items?itemName=xd11012202.pdfreview-ai) · [Open VSX Registry](https://open-vsx.org/extension/xd11012202/pdfreview-ai)
 
