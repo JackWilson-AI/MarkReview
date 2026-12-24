@@ -4,7 +4,7 @@
 
 # MarkReview
 
-**Visual double-click Markdown review, color-coded inline annotations, and formal math verification (`SymPy` / `Z3` / `Lean 4`) in VS Code — 100% offline, Remote-SSH native, bilingual (EN / 简体中文), built for multi-AI collaboration.**
+**Visual double-click Markdown review, color-coded inline annotations, and formal math verification (`SymPy` / `Z3` / `Lean 4`) in VS Code — 100% offline, Remote-SSH native, 7 languages (`EN / 简体中文 / 繁體中文 / 日本語 / DE / FR / KO`), built for multi-AI collaboration.**
 
 [![VS Code Marketplace](https://vsmarketplacebadges.dev/version-short/xd11012202.markreview-ai.svg?style=flat-square&label=VS%20Code%20Marketplace&color=007acc)](https://marketplace.visualstudio.com/items?itemName=xd11012202.markreview-ai)
 [![VS Code Installs](https://vsmarketplacebadges.dev/installs-short/xd11012202.markreview-ai.svg?style=flat-square&label=VS%20Code%20Installs&color=0f766e)](https://marketplace.visualstudio.com/items?itemName=xd11012202.markreview-ai)
@@ -13,7 +13,7 @@
 [![GitHub Stars](https://img.shields.io/github/stars/JackWilson-AI/MarkReview?style=flat-square&color=eab308)](https://github.com/JackWilson-AI/MarkReview/stargazers)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue?style=flat-square)](./LICENSE)
 [![100% Offline](https://img.shields.io/badge/privacy-100%25%20local%20%26%20offline-15803d?style=flat-square)](#open-source-spirit-privacy--attribution)
-[![Bilingual](https://img.shields.io/badge/i18n-English%20%7C%20%E7%AE%80%E4%BD%93%E4%B8%AD%E6%96%87-2563eb?style=flat-square)](#key-features)
+[![7 Languages](https://img.shields.io/badge/i18n-7%20Languages%20(EN%20%7C%20ZH%20%7C%20JA%20%7C%20DE%20%7C%20FR%20%7C%20KO)-2563eb?style=flat-square)](#key-features)
 [![Remote-SSH](https://img.shields.io/badge/Remote--SSH-native-7c3aed?style=flat-square)](#key-features)
 
 **English** · [简体中文](./README.zh-CN.md) · [Changelog](./CHANGELOG.md) · [Contributing](./CONTRIBUTING.md) · [Discussions](https://github.com/JackWilson-AI/MarkReview/discussions) · [Verification Skill](./skills/markreview-verify/SKILL.md) · [Sister Project: PDFReview](https://github.com/JackWilson-AI/PDFReview)
@@ -24,10 +24,10 @@
 
 > **Double-click any rendered paragraph → Drop color-coded annotations or formal math checks → Atomic write-back to `.md` (`Ctrl+Z` undoable) → Hand off directly to Claude Code / Antigravity / Cursor / Codex.**
 
-> **🆕 What's New in v0.2.5 — Smooth Preview Zoom Controls & Full Feature Showcase**:
-> - **Toolbar Zoom Pill (`− | 100% | +`)**: Compact segmented zoom control right next to `中 | EN` on the preview toolbar top row (`10%` per click, click percentage to reset to `100%`, narrow-pane safe).
-> - **`Ctrl + Mouse Wheel` & Keyboard Zoom (`Ctrl + +/-/0`)**: Smooth vector font & KaTeX reflow scaling (`70%`–`180%`, zero blurry transforms or horizontal scrollbars) with a floating Zoom HUD badge, automatically persisted to `markreview.fontSize`.
-> - **Zero-Friction External AI Sync (`v0.2.4`) + 1-Row `MarkReview ▸` Context Submenu (`v0.2.2`) + Instant `中 | EN` Switcher (`v0.2.3`)**: Auto-saves `.md` on annotate and before copying AI Prompts, with broad VS Code `>= 1.70.0` compatibility. ([Full Changelog](./CHANGELOG.md))
+> **🆕 What's New in v0.2.6 — 7-Language Localization + Preview Zoom Controls**:
+> - **7-Language UI & Manifest Localization (`v0.2.6`, thanks [@fiqryx](https://github.com/fiqryx)!)**: Full native support for **English, 简体中文, 繁體中文, 日本語, Deutsch, Français, and 한국어** across VS Code settings/commands, toolbar selector, annotation cards, and cross-language codec parsing.
+> - **Toolbar Zoom Pill (`− | 100% | +`) & `Ctrl + Mouse Wheel` (`v0.2.5`)**: Smooth vector font & KaTeX reflow scaling (`70%`–`180%`, zero blurry transforms or horizontal scrollbars) with a floating Zoom HUD badge, automatically persisted to `markreview.fontSize`.
+> - **Zero-Friction External AI Sync (`v0.2.4`) + 1-Row `MarkReview ▸` Context Submenu (`v0.2.2`)**: Auto-saves `.md` on annotate and before copying AI Prompts, with broad VS Code `>= 1.70.0` compatibility. ([Full Changelog](./CHANGELOG.md))
 
 <div align="center">
   <img src="./media/demo.gif" alt="MarkReview v0.2.5 Full Feature Demo" width="96%" />
@@ -59,7 +59,7 @@ Anyone who writes, reviews, verifies, or co-authors Markdown documents in VS Cod
   2. **🔬 Formal Math Verification Prompt** — enforces an **Anti-Hallucination Protocol** (never verify by mental math alone; execute local `SymPy`/`NumPy`/`Z3`/`Lean 4`; zero Lean `sorry`/custom `axiom`; prevent formalization drift) with exact write-back examples;
   3. **🟣 AI Reviewer Audit Prompt** — instructs your AI agent to audit the manuscript as a rigorous peer reviewer / staff architect and insert purple critique cards directly below weak sections.
 * **🔍 Vector Preview Zoom Controls (`− 100% +` & `Ctrl + Mouse Wheel`)**: Scale preview typography and KaTeX equations smoothly (`70%`–`180%`) via top-bar `− 100% +` buttons, `Ctrl + Mouse Wheel` (or macOS pinch-to-zoom), and `Ctrl + + / - / 0`, with a floating Zoom HUD badge and automatic persistence to `markreview.fontSize`—zero blur or horizontal scrollbars.
-* **🌐 Full Bilingual Support (`English` / `简体中文`) & Clean 1-Row Right-Click Submenu**: Automatically follows VS Code display language (`markreview.locale: "auto"`), with a one-click **`中 | EN`** toolbar toggle, cross-language card interoperability, and a clutter-free 1-row **`MarkReview ▸`** editor context submenu.
+* **🌐 7-Language Localization & Clean 1-Row Right-Click Submenu**: Automatically follows VS Code display language (`markreview.locale: "auto"`) across **English, 简体中文, 繁體中文, 日本語, Deutsch, Français, and 한국어**, with a compact toolbar language selector, 100% cross-language card interoperability, and a clutter-free 1-row **`MarkReview ▸`** editor context submenu.
 * **🚀 60fps Incremental Patching, Auto-Save & Offline KaTeX**: Only modified DOM blocks repaint (`< 8ms`), auto-saves `.md` before external AI handoffs (keeping `Ctrl+Z` undo intact), bundles all KaTeX CSS & 20 `.woff2` fonts (~472 KB), supports VS Code `>= 1.70.0`, and runs natively on **Remote-SSH** (`extensionKind: ["ui", "workspace"]`).
 * **🧹 One-Click Clean Export, 3 Syntaxes & Dual Themes**: Strip all annotations & verification cards into `*_clean.md` in one click; switch freely between colored HTML `<span>` (MPE & GitHub compatible), pure Markdown blockquotes (`> **[Tag]**: ...`), and CriticMarkup (`{>>...<<}`), plus **☀️ Paper / 🌙 Dark** themes.
 
@@ -119,8 +119,8 @@ Drop `skills/markreview-verify/` into your AI agent's skills directory to enable
 * Open any `.md` file and press **`Ctrl + Alt + R`** (`Cmd + Alt + R` on macOS).
 
 ### Option 2: Install Offline `.vsix` Package (Air-Gap / Intranet Ready)
-1. Download **`markreview-ai-0.2.5.vsix`** from [GitHub Releases](https://github.com/JackWilson-AI/MarkReview/releases).
-2. In VS Code Extensions view, click **`...` → `Install from VSIX...`** (or run `code --install-extension markreview-ai-0.2.5.vsix`).
+1. Download **`markreview-ai-0.2.6.vsix`** from [GitHub Releases](https://github.com/JackWilson-AI/MarkReview/releases).
+2. In VS Code Extensions view, click **`...` → `Install from VSIX...`** (or run `code --install-extension markreview-ai-0.2.6.vsix`).
 
 ### Option 3: Build & Test from Source
 ```bash

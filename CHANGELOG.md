@@ -2,6 +2,15 @@
 
 All notable changes to **MarkReview** are documented in this file.
 
+## [0.2.6] - 2026-12-24
+
+### Added
+- **7-Language Full Localization (`简体中文 / 繁體中文 / English / 日本語 / Deutsch / Français / 한국어`)** (community contribution by [@fiqryx](https://github.com/fiqryx) in [#6](https://github.com/JackWilson-AI/MarkReview/pull/6), closing [#5](https://github.com/JackWilson-AI/MarkReview/issues/5)):
+  - Added full VS Code manifest localization (`package.nls.zh-tw.json`, `package.nls.ja.json`, `package.nls.de.json`, `package.nls.fr.json`, `package.nls.ko.json`) alongside `en` and `zh-CN`.
+  - Upgraded the preview toolbar language control to a compact 7-language selector (`简体中文` / `繁體中文` / `English` / `日本語` / `Deutsch` / `Français` / `한국어`) with automatic VS Code display-language detection (`markreview.locale: "auto"`).
+  - Localized all 5 semantic tag pills, hints, formal-verification status badges, and status bar tooltips across all 7 languages while maintaining 100% cross-language round-trip compatibility inside the same `.md` document.
+  - Extended CI and unit tests (`14/14` passing) to validate all 7 `package.nls*.json` manifests and cross-language codec round-trips.
+
 ## [0.2.5] - 2026-12-14
 
 ### Added
