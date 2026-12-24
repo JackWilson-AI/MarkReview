@@ -8,39 +8,278 @@ import {
   VerifyToolPreset,
 } from "./types";
 
+export const SUPPORTED_LOCALES: readonly ResolvedLocale[] = [
+  "zh-CN",
+  "zh-TW",
+  "en",
+  "ja",
+  "de",
+  "fr",
+  "ko",
+] as const;
+
+export const LOCALE_DISPLAY_NAMES: Record<ResolvedLocale, string> = {
+  "zh-CN": "简体中文",
+  "zh-TW": "繁體中文",
+  en: "English",
+  ja: "日本語",
+  de: "Deutsch",
+  fr: "Français",
+  ko: "한국어",
+};
+
+export function isChineseLocale(locale: ResolvedLocale): boolean {
+  return locale === "zh-CN" || locale === "zh-TW";
+}
+
+function matchLocaleCode(raw?: string): ResolvedLocale | undefined {
+  const s = (raw || "").trim().toLowerCase().replace(/_/g, "-");
+  if (!s || s === "auto") return undefined;
+  if (
+    s === "zh-tw" ||
+    s === "zh-hk" ||
+    s === "zh-mo" ||
+    s === "zh-hant" ||
+    s.startsWith("zh-hant-")
+  ) {
+    return "zh-TW";
+  }
+  if (s === "zh" || s.startsWith("zh-")) return "zh-CN";
+  if (s === "en" || s.startsWith("en-")) return "en";
+  if (s === "ja" || s.startsWith("ja-")) return "ja";
+  if (s === "de" || s.startsWith("de-")) return "de";
+  if (s === "fr" || s.startsWith("fr-")) return "fr";
+  if (s === "ko" || s.startsWith("ko-")) return "ko";
+  return undefined;
+}
+
 export function resolveLocale(
   setting: LocaleMode | string | undefined,
   envLanguage?: string
 ): ResolvedLocale {
-  if (setting === "zh-CN") return "zh-CN";
-  if (setting === "en") return "en";
-  const lang = (envLanguage || "").toLowerCase();
-  return lang.startsWith("zh") ? "zh-CN" : "en";
+  const fromSetting = matchLocaleCode(setting);
+  if (fromSetting) return fromSetting;
+  return matchLocaleCode(envLanguage) ?? "en";
 }
 
-export function getTagLabel(tag: AnnotationTagId, locale: ResolvedLocale): string {
-  const preset = TAG_MAP[tag] ?? TAG_MAP.note;
-  return locale === "en" ? preset.enLabel : preset.label;
+const TAG_LABELS_BY_LOCALE: Record<
+  ResolvedLocale,
+  Record<AnnotationTagId, string>
+> = {
+  "zh-CN": {
+    note: TAG_MAP.note.label,
+    fix: TAG_MAP.fix.label,
+    reviewer: TAG_MAP.reviewer.label,
+    approved: TAG_MAP.approved.label,
+    verify: TAG_MAP.verify.label,
+  },
+  "zh-TW": {
+    note: "作者批註",
+    fix: "必須修改",
+    reviewer: "審稿人視角",
+    approved: "已雙簽確認",
+    verify: "形式化驗證",
+  },
+  en: {
+    note: TAG_MAP.note.enLabel,
+    fix: TAG_MAP.fix.enLabel,
+    reviewer: TAG_MAP.reviewer.enLabel,
+    approved: TAG_MAP.approved.enLabel,
+    verify: TAG_MAP.verify.enLabel,
+  },
+  ja: {
+    note: "著者メモ",
+    fix: "必須修正",
+    reviewer: "査読コメント",
+    approved: "承認済み",
+    verify: "形式検証",
+  },
+  de: {
+    note: "Autorennotiz",
+    fix: "Pflichtkorrektur",
+    reviewer: "Gutachterkritik",
+    approved: "Freigegeben",
+    verify: "Formale Prüfung",
+  },
+  fr: {
+    note: "Note d'auteur",
+    fix: "Correction requise",
+    reviewer: "Critique relecteur",
+    approved: "Co-signé",
+    verify: "Vérification formelle",
+  },
+  ko: {
+    note: "저자 메모",
+    fix: "필수 수정",
+    reviewer: "심사자 의견",
+    approved: "승인 완료",
+    verify: "형식 검증",
+  },
+};
+
+const TAG_HINTS_BY_LOCALE: Record<
+  ResolvedLocale,
+  Record<AnnotationTagId, string>
+> = {
+  "zh-CN": {
+    note: TAG_MAP.note.hint,
+    fix: TAG_MAP.fix.hint,
+    reviewer: TAG_MAP.reviewer.hint,
+    approved: TAG_MAP.approved.hint,
+    verify: TAG_MAP.verify.hint,
+  },
+  "zh-TW": {
+    note: "疑問或權衡備註——提醒 AI 先分析再改寫",
+    fix: "強制修改指令（修正邏輯、措辭、介面或公式）",
+    reviewer: "模擬頂刊審稿人質疑／補充理論或實驗證據",
+    approved: "雙 AI 與人類作者審定通過（不計入待處理）",
+    verify: "呼叫 SymPy / Z3 / Lean 4 等工具校驗公式推導與數值算例",
+  },
+  en: {
+    note: TAG_MAP.note.enHint,
+    fix: TAG_MAP.fix.enHint,
+    reviewer: TAG_MAP.reviewer.enHint,
+    approved: TAG_MAP.approved.enHint,
+    verify: TAG_MAP.verify.enHint,
+  },
+  ja: {
+    note: "疑問・検討メモ（書き換え前に AI に分析を求める）",
+    fix: "必須の修正指示（論理・表現・数式の修正）",
+    reviewer: "厳格な査読者視点の指摘・不足する根拠の確認",
+    approved: "確認・承認済み（未解決キューから除外）",
+    verify: "SymPy / Z3 / Lean 4 で数式導出と数値例を検証",
+  },
+  de: {
+    note: "Frage oder Abwägung — KI vor dem Umschreiben um Analyse bitten",
+    fix: "Verbindliche Korrekturanweisung (Logik, Formulierung oder Formeln)",
+    reviewer: "Kritische Gutachterprüfung / fehlende Belege oder Grenzfälle",
+    approved: "Geprüft und freigegeben (aus der offenen Liste entfernt)",
+    verify: "Formeln & Herleitungen mit SymPy / Z3 / Lean 4 prüfen",
+  },
+  fr: {
+    note: "Question ou compromis — demander à l'IA d'analyser avant de réécrire",
+    fix: "Correction obligatoire (logique, formulation ou équations)",
+    reviewer: "Critique rigoureuse de relecteur / preuves ou cas limites manquants",
+    approved: "Relu et validé (exclu de la file ouverte)",
+    verify: "Vérifier les équations et dérivations avec SymPy / Z3 / Lean 4",
+  },
+  ko: {
+    note: "질문 또는 트레이드오프 메모 — 수정 전 AI 분석 요청",
+    fix: "필수 수정 지시 (논리, 문구, 수식 오류 수정)",
+    reviewer: "엄격한 심사자 관점 비평 / 부족한 근거 및 경계 조건 지적",
+    approved: "검토 및 승인 완료 (미해결 목록에서 제외)",
+    verify: "SymPy / Z3 / Lean 4로 수식 유도 및 수치 예제 검증",
+  },
+};
+
+const VERIFY_STATUS_BY_LOCALE: Record<
+  ResolvedLocale,
+  Record<VerifyStatus, string>
+> = {
+  "zh-CN": {
+    pending: VERIFY_STATUS_META.pending.label,
+    verified: VERIFY_STATUS_META.verified.label,
+    failed: VERIFY_STATUS_META.failed.label,
+  },
+  "zh-TW": {
+    pending: "待驗",
+    verified: "已通過",
+    failed: "存疑",
+  },
+  en: {
+    pending: VERIFY_STATUS_META.pending.enLabel,
+    verified: VERIFY_STATUS_META.verified.enLabel,
+    failed: VERIFY_STATUS_META.failed.enLabel,
+  },
+  ja: {
+    pending: "保留",
+    verified: "検証済み",
+    failed: "失敗",
+  },
+  de: {
+    pending: "Ausstehend",
+    verified: "Verifiziert",
+    failed: "Fehlgeschlagen",
+  },
+  fr: {
+    pending: "En attente",
+    verified: "Vérifié",
+    failed: "Échec",
+  },
+  ko: {
+    pending: "대기",
+    verified: "검증됨",
+    failed: "실패",
+  },
+};
+
+export function getTagLabel(
+  tag: AnnotationTagId,
+  locale: ResolvedLocale
+): string {
+  const byLoc = TAG_LABELS_BY_LOCALE[locale] ?? TAG_LABELS_BY_LOCALE.en;
+  return byLoc[tag] ?? byLoc.note;
 }
 
-export function getTagHint(tag: AnnotationTagId, locale: ResolvedLocale): string {
-  const preset = TAG_MAP[tag] ?? TAG_MAP.note;
-  return locale === "en" ? preset.enHint : preset.hint;
+export function getTagHint(
+  tag: AnnotationTagId,
+  locale: ResolvedLocale
+): string {
+  const byLoc = TAG_HINTS_BY_LOCALE[locale] ?? TAG_HINTS_BY_LOCALE.en;
+  return byLoc[tag] ?? byLoc.note;
 }
 
 export function getVerifyStatusLabel(
   status: VerifyStatus,
   locale: ResolvedLocale
 ): string {
-  const meta = VERIFY_STATUS_META[status] ?? VERIFY_STATUS_META.pending;
-  return locale === "en" ? meta.enLabel : meta.label;
+  const byLoc = VERIFY_STATUS_BY_LOCALE[locale] ?? VERIFY_STATUS_BY_LOCALE.en;
+  return byLoc[status] ?? byLoc.pending;
 }
 
 export function getVerifyToolHint(
   tool: VerifyToolPreset,
   locale: ResolvedLocale
 ): string {
-  return locale === "en" ? tool.enHint : tool.hint;
+  return locale === "zh-CN" ? tool.hint : tool.enHint;
+}
+
+export function getAllTagLabels(): Array<{ tag: AnnotationTagId; label: string }> {
+  const entries: Array<{ tag: AnnotationTagId; label: string }> = [];
+  for (const loc of SUPPORTED_LOCALES) {
+    const map = TAG_LABELS_BY_LOCALE[loc];
+    for (const tag of Object.keys(map) as AnnotationTagId[]) {
+      entries.push({ tag, label: map[tag] });
+    }
+  }
+  return entries;
+}
+
+export function getAllVerifyStatusLabels(): Array<{
+  status: VerifyStatus;
+  label: string;
+}> {
+  const entries: Array<{ status: VerifyStatus; label: string }> = [];
+  for (const loc of SUPPORTED_LOCALES) {
+    const map = VERIFY_STATUS_BY_LOCALE[loc];
+    for (const status of Object.keys(map) as VerifyStatus[]) {
+      entries.push({ status, label: map[status] });
+    }
+  }
+  return entries;
+}
+
+export function isBuiltinTagLabel(
+  tag: AnnotationTagId,
+  rawLabel: string
+): boolean {
+  const norm = rawLabel.trim().toLowerCase();
+  for (const loc of SUPPORTED_LOCALES) {
+    if (TAG_LABELS_BY_LOCALE[loc][tag].toLowerCase() === norm) {
+      return true;
+    }
+  }
+  return false;
 }
 
 export interface UiStrings {
@@ -103,6 +342,7 @@ export interface UiStrings {
   cardReopen: string;
   cardReopenTitle: string;
   statusBarOpen: string;
+  statusBarVerifyExtra: string;
   statusBarTooltipOpen: string;
   statusBarTooltipIdle: string;
   warnOpenMarkdown: string;
@@ -138,7 +378,7 @@ const ZH_UI: UiStrings = {
   themePaperLabel: "☀️ 白纸",
   themeDarkLabel: "🌙 深色",
   themeToggleTitle: "切换论文白纸 / 跟随深色",
-  langSwitchTitle: "一键切换界面、标签与 AI Prompt 语言（中 / EN）",
+  langSwitchTitle: "切换界面、标签与 AI Prompt 语言",
   langZhTitle: "切换为简体中文（即时生效）",
   langEnTitle: "切换为 English（即时生效）",
   zoomOutTitle: "缩小预览（Ctrl + 滚轮向下 / Ctrl + -）",
@@ -180,6 +420,7 @@ const ZH_UI: UiStrings = {
   cardReopen: "重开",
   cardReopenTitle: "重新打开",
   statusBarOpen: "{count} 待处理",
+  statusBarVerifyExtra: "（含 {count} 条公式待验/存疑）",
   statusBarTooltipOpen:
     "当前文档有 {open} 条未解决批注{verifyExtra}（共 {total} 条），点击打开 MarkReview 审阅预览",
   statusBarTooltipIdle: "点击打开 MarkReview 审阅预览（Ctrl+Alt+R）",
@@ -225,7 +466,7 @@ const EN_UI: UiStrings = {
   themePaperLabel: "☀️ Paper",
   themeDarkLabel: "🌙 Dark",
   themeToggleTitle: "Toggle Paper / VS Code Theme",
-  langSwitchTitle: "Switch interface, tags & AI Prompt language (中文 / EN)",
+  langSwitchTitle: "Switch interface, tags & AI Prompt language",
   langZhTitle: "Switch to Simplified Chinese (instant)",
   langEnTitle: "Switch to English (instant)",
   zoomOutTitle: "Zoom out preview (Ctrl + Wheel Down / Ctrl + -)",
@@ -268,6 +509,7 @@ const EN_UI: UiStrings = {
   cardReopen: "Reopen",
   cardReopenTitle: "Reopen annotation",
   statusBarOpen: "{count} open",
+  statusBarVerifyExtra: " (incl. {count} pending/failed verify)",
   statusBarTooltipOpen:
     "{open} unresolved annotation(s){verifyExtra} ({total} total) — click to open MarkReview preview",
   statusBarTooltipIdle: "Click to open MarkReview preview (Ctrl+Alt+R)",
@@ -287,318 +529,325 @@ const EN_UI: UiStrings = {
   msgOpenExported: "Open File",
 };
 
-const JA_UI: UiStrings = {
-  brandTitle: "注釈を付ける段落をダブルクリックします",
-  openBadgePrefix: "開ける",
-  openBadgeTitle: "すべての注釈と検証カードを参照してジャンプします",
-  syntaxTitle:
-    "Markdown に書き込まれたソース形式 (色付きのスパンは MPE および GitHub と互換性があります)",
-  syntaxSpan: "スパン(MPE)",
-  syntaxBlockquote: "マークダウンの見積もり",
-  syntaxCritic: "CriticMarkup {>><<}",
-  promptBtnLabel: "📋 AI プロンプト ▾",
-  promptBtnTitle:
-    "Claude Code / Antigravity / Cursor / Codex の構造化されたコラボレーション プロンプトをコピーする",
-  promptHandoffTitle: "📋 ハンドオフプロンプトを確認する",
-  promptHandoffDesc:
-    "AI エージェントのすべての未解決の注釈と保留中の数式チェックをグループ化します。",
-  promptVerifyTitle: "🔬 正式な数学的検証プロンプト",
-  promptVerifyDesc:
-    "実際の SymPy / Z3 / Lean 4 の実行 (暗算なし) とカードの書き戻しが必要",
-  promptReviewerTitle: "🟣 AI レビューアー監査プロンプト",
-  promptReviewerDesc:
-    "AI エージェントにドラフトを監査してもらい、紫色の批評カードをインラインで書いてもらいます",
-  exportCleanLabel: "🧹 クリーンコピー",
-  exportCleanTitle:
-    "すべての注釈と検証カードを剥がしてクリーンなコピーにします",
-  themePaperLabel: "☀️紙",
-  themeDarkLabel: "🌙 ダーク",
-  themeToggleTitle: "Toggle Paper / VS Codeテーマ",
-  langSwitchTitle: "インターフェイス、タグ、AI プロンプト言語の切り替え (中文 / EN)",
-  langZhTitle: "簡体字中国語に切り替える (インスタント)",
-  langEnTitle: "英語に切り替える (インスタント)",
-  footerHintHtml:
-    "💡 注釈を付ける段落をダブルクリックします (<code>Alt+1~5</code> タグ、<code>Ctrl+Enter</code> 保存、<code>Ctrl+Z</code> 元に戻す) · <code> の計算ブロックにカーソルを合わせます🔬 Verify</code>",
-  hoverVerifyLabel: "🔬確認する",
-  hoverVerifyTitle: "正式な数学的検証を開始する (SymPy / Z3 / Lean 4)",
-  hoverAddLabel: "✎ 注意",
-  hoverAddTitle:
-    "以下に色分けされた注釈を追加します (または段落をダブルクリックします)。",
-  emptyMenu:
-    "注釈はまだありません — 段落をダブルクリックするか、🔬 数学を検証するをクリックしてください",
-  defaultVerifyText:
-    "上記の導出、領域の仮定、境界ケース、および数値例を検証します。",
-  composerVerifyToolLabel: "検証者:",
-  composerVerifyStatusLabel: "状態：",
-  composerCustomToolHint: "このカードで使用されているカスタム検証子の組み合わせ",
-  composerVerifyPlaceholder:
-    "導出、不等式、数表を記述して検証…(Ctrl+Enterでデフォルトチェックを使用)",
-  composerNotePlaceholder:
-    "注釈の書き込み… (Ctrl+Enter でソースに書き込み、Esc でキャンセル、Alt+1~5 でタグを切り替え)",
-  composerCancel: "キャンセル (Esc)",
-  composerSaveEdit: "変更を保存 (Ctrl+Enter)",
-  composerWriteSource: "ソースに書き込む (Ctrl+Enter)",
-  hotkeyPrefix: "ショートカット Alt+",
-  renderMsLabel: "でレンダリング",
-  cardAnchorTitle: "段落アンカー",
-  cardVerifyToolTitle: "正式な検証ツール",
-  cardVerifyStatusTitle: "検証状況",
-  cardEdit: "編集",
-  cardEditTitle: "注釈の編集",
-  cardDelete: "消去",
-  cardDeleteTitle: "注釈の削除",
-  cardVerifyMarkPassed: "確認済み",
-  cardVerifyMarkPassedTitle: "確認済みとしてマークする",
-  cardVerifyReopen: "再検証",
-  cardVerifyReopenTitle: "保留状態にリセット",
-  cardApprove: "承認する",
-  cardApproveTitle: "共同署名としてマークする",
-  cardReopen: "再開",
-  cardReopenTitle: "注釈を再度開く",
-  statusBarOpen: "{count} 開ける",
-  statusBarTooltipOpen:
-    "{open} 個の未解決の注釈{verifyExtra} (合計 {total}) — クリックして MarkReview プレビューを開きます",
-  statusBarTooltipIdle: "クリックして MarkReview プレビューを開きます (Ctrl+Alt+R)",
-  warnOpenMarkdown: "MarkReview: まず、Markdown (.md) ファイルを開いてください。",
-  msgNoOpenAnnotations: "MarkReview: 「{file}」に未解決の注釈はありません。",
-  msgCopiedHandoff:
-    "MarkReview: {count} 個のオープン アノテーションを AI ハンドオフ プロンプトとしてコピーしました — クロード コード / 反重力 / カーソル / コーデックスに貼り付けてください!",
-  msgCopiedVerifyTargeted:
-    "MarkReview: {count} 保留中のチェックに対する正式な検証プロンプトをコピーしました (SymPy / Z3 / Lean 4 の実行を強制します)!",
-  msgCopiedVerifyFullScan:
-    "MarkReview: 保留中の検証カードはありません - AI エージェント用のフルドキュメント形式数学検証プロンプトをコピーしました。",
-  msgCopiedReviewer:
-    "MarkReview: コピーされた AI レビューアー監査プロンプト — AI エージェントに貼り付けて、紫色の批評カードをインラインで書き込みます。",
-  saveCleanLabel: "クリーンコピーをエクスポート",
-  saveCleanTitle:
-    "MarkReview · クリーン コピーのエクスポート (すべての注釈を削除)",
-  msgExportedClean: "MarkReview: クリーン コピーを {file} にエクスポートしました",
-  msgOpenExported: "ファイルを開く",
-};
-
 const ZH_TW_UI: UiStrings = {
-  brandTitle: "雙擊任意段落進行註釋",
-  openBadgePrefix: "打開",
-  openBadgeTitle: "瀏覽並跳到所有註釋和驗證卡",
-  syntaxTitle: "寫入 Markdown 的來源格式（彩色範圍與 MPE 和 GitHub 相容）",
-  syntaxSpan: "跨度（MPE）",
-  syntaxBlockquote: "降價報價",
-  syntaxCritic: "評論家標記 {>><<}",
-  promptBtnLabel: "📋人工智慧提示▾",
-  promptBtnTitle: "複製 Claude Code / Antigravity / Cursor / Codex 的結構化協作提示",
-  promptHandoffTitle: "📋 查看移交提示",
-  promptHandoffDesc: "將您的 AI 代理程式的所有未解決的註釋和待處理的公式檢查分組",
-  promptVerifyTitle: "🔬 形式數學驗證提示",
-  promptVerifyDesc: "需要真正的 SymPy / Z3 / Lean 4 執行（無需心算）和卡片寫回",
-  promptReviewerTitle: "🟣AI Reviewer審核提示",
-  promptReviewerDesc: "讓你的人工智慧代理審核草稿並內嵌紫色批評卡",
-  exportCleanLabel: "🧹 乾淨的副本",
-  exportCleanTitle: "將所有註釋和驗證卡剝離成乾淨的副本",
-  themePaperLabel: "☀️ 紙",
-  themeDarkLabel: "🌙 黑暗",
-  themeToggleTitle: "切換 Paper / VS Code 主題",
-  langSwitchTitle: "切換介面、標籤及AI提示語言（中文/EN）",
-  langZhTitle: "切換到簡體中文（即時）",
-  langEnTitle: "切換到英文（即時）",
-  footerHintHtml: "💡 雙擊任意段落進行註解（<code>Alt+1~5</code> 標籤、<code>Ctrl+Enter</code> 儲存、<code>Ctrl+Z</code> 撤銷） · 將滑鼠停留在數學區塊上進行 <code>🔬 驗證</code>",
+  brandTitle: "雙擊任意段落新增批註",
+  openBadgePrefix: "待處理",
+  openBadgeTitle: "瀏覽並跳轉至所有批註與驗證卡片",
+  syntaxTitle: "批註寫入原始碼的格式（彩色 span 相容 Markdown Preview Enhanced / GitHub）",
+  syntaxSpan: "span (MPE 相容)",
+  syntaxBlockquote: "純 Markdown 引用",
+  syntaxCritic: "CriticMarkup {>><<}",
+  promptBtnLabel: "📋 AI Prompt ▾",
+  promptBtnTitle: "一鍵複製適用於 Claude Code / Antigravity / Cursor / Codex 的結構化協作 Prompt",
+  promptHandoffTitle: "📋 審閱批註交接 Prompt",
+  promptHandoffDesc: "彙總全文待處理批註與待驗公式，交由 AI 逐條處理",
+  promptVerifyTitle: "🔬 公式形式化驗證 Prompt",
+  promptVerifyDesc: "要求 AI 呼叫本機 SymPy / Z3 / Lean 4 實測並回寫驗證卡片",
+  promptReviewerTitle: "🟣 AI 審稿人通讀 Prompt",
+  promptReviewerDesc: "讓 AI 扮演頂刊審稿人通讀全文，直接寫入紫色審稿卡片",
+  exportCleanLabel: "🧹 匯出純淨稿",
+  exportCleanTitle: "剝離全部批註與驗證卡片，匯出純淨稿件",
+  themePaperLabel: "☀️ 白紙",
+  themeDarkLabel: "🌙 深色",
+  themeToggleTitle: "切換論文白紙 / 跟隨深色主題",
+  langSwitchTitle: "切換介面、標籤與 AI Prompt 語言",
+  langZhTitle: "切換為簡體中文（即時生效）",
+  langEnTitle: "切換為 English（即時生效）",
+  zoomOutTitle: "縮小預覽（Ctrl + 滾輪向下 / Ctrl + -）",
+  zoomResetTitle: "點擊重設縮放至 100%（Ctrl + 0 · 亦支援 Ctrl + 滾輪）",
+  zoomInTitle: "放大預覽（Ctrl + 滾輪向上 / Ctrl + +）",
+  footerHintHtml:
+    "💡 雙擊任意段落新增批註（<code>Alt+1~5</code> 切換標籤，<code>Ctrl+Enter</code> 儲存，<code>Ctrl+Z</code> 復原）· 游標停駐公式區塊即可 <code>🔬 驗證</code> · <code>Ctrl+滾輪</code> 縮放預覽",
   hoverVerifyLabel: "🔬 驗證",
-  hoverVerifyTitle: "開始正式數學驗證（SymPy / Z3 / Lean 4）",
-  hoverAddLabel: "✎ 注意",
-  hoverAddTitle: "在下面添加顏色編碼註釋（或雙擊段落）",
-  emptyMenu: "尚無註釋 - 雙擊段落或按 🔬 驗證數學",
-  defaultVerifyText: "驗證上面的推導、域假設、邊界情況和數值範例",
-  composerVerifyToolLabel: "驗證者：",
-  composerVerifyStatusLabel: "地位：",
-  composerCustomToolHint: "此卡上使用的自訂驗證器組合",
-  composerVerifyPlaceholder: "描述求導、不等式或數值表來驗證...（Ctrl+Enter 使用預設檢查）",
-  composerNotePlaceholder: "寫入註解...（Ctrl+Enter寫入來源，Esc取消，Alt+1~5切換標籤）",
+  hoverVerifyTitle: "對此公式發起形式化驗證（SymPy / Z3 / Lean 4）",
+  hoverAddLabel: "✎ 批註",
+  hoverAddTitle: "在此段落下方新增彩色批註（亦可直接雙擊段落）",
+  emptyMenu: "尚無批註 — 雙擊任意段落或點擊公式「🔬 驗證」即可新增",
+  defaultVerifyText: "驗證上述公式推導、邊界條件與數值算例",
+  composerVerifyToolLabel: "驗證工具：",
+  composerVerifyStatusLabel: "驗證狀態：",
+  composerCustomToolHint: "目前卡片所使用的自訂驗證工具組合",
+  composerVerifyPlaceholder:
+    "描述需驗證的推導、不等式或邊界條件…（直接按 Ctrl+Enter 將寫入預設指令）",
+  composerNotePlaceholder:
+    "輸入批註內容…（Ctrl+Enter 寫入左側原始碼，Esc 取消，Alt+1~5 切換標籤）",
   composerCancel: "取消 (Esc)",
-  composerSaveEdit: "儲存變更（Ctrl+Enter）",
-  composerWriteSource: "寫入來源（Ctrl+Enter）",
+  composerSaveEdit: "儲存變更 (Ctrl+Enter)",
+  composerWriteSource: "寫入原始碼 (Ctrl+Enter)",
   hotkeyPrefix: "快速鍵 Alt+",
-  renderMsLabel: "渲染於",
-  cardAnchorTitle: "段落錨",
+  renderMsLabel: "渲染耗時",
+  cardAnchorTitle: "段落錨點",
   cardVerifyToolTitle: "形式化驗證工具",
   cardVerifyStatusTitle: "驗證狀態",
   cardEdit: "編輯",
-  cardEditTitle: "編輯註釋",
+  cardEditTitle: "編輯批註",
   cardDelete: "刪除",
-  cardDeleteTitle: "刪除註釋",
-  cardVerifyMarkPassed: "已驗證",
-  cardVerifyMarkPassedTitle: "標記為已驗證",
-  cardVerifyReopen: "重新驗證",
-  cardVerifyReopenTitle: "重置為待處理",
-  cardApprove: "核准",
-  cardApproveTitle: "標記為共同簽署",
-  cardReopen: "重新開放",
-  cardReopenTitle: "重新開啟註釋",
-  statusBarOpen: "{count} 打開",
-  statusBarTooltipOpen: "{open} 個未解析的註解{verifyExtra}（總共 {total} 個）— 按一下以開啟 MarkReview 預覽",
-  statusBarTooltipIdle: "點選開啟 MarkReview 預覽 (Ctrl+Alt+R)",
-  warnOpenMarkdown: "MarkReview：請先開啟 Markdown (.md) 檔案。",
-  msgNoOpenAnnotations: "MarkReview：「{file}」中沒有未解析的註解。",
-  msgCopiedHandoff: "MarkReview：複製 {count} 開啟註解作為 AI 切換提示 — 貼上到 Claude Code / Antigravity / Cursor / Codex 中！",
-  msgCopiedVerifyTargeted: "MarkReview：複製 {count} 待檢查的正式驗證提示（強制 SymPy / Z3 / Lean 4 執行）！",
-  msgCopiedVerifyFullScan: "MarkReview：沒有待處理的驗證卡 - 為您的 AI 代理複製完整文件的正式數學驗證提示！",
-  msgCopiedReviewer: "MarkReview：複製的 AI 審查者審核提示 — 貼上到您的 AI 代理中以內聯編寫紫色批評卡！",
-  saveCleanLabel: "匯出乾淨副本",
-  saveCleanTitle: "MarkReview·匯出乾淨副本（刪除所有註釋）",
-  msgExportedClean: "MarkReview：已將乾淨副本匯出至 {file}",
-  msgOpenExported: "開啟文件",
+  cardDeleteTitle: "刪除批註",
+  cardVerifyMarkPassed: "已通過",
+  cardVerifyMarkPassedTitle: "標記為已通過",
+  cardVerifyReopen: "重驗",
+  cardVerifyReopenTitle: "重設為待驗證",
+  cardApprove: "已確認",
+  cardApproveTitle: "標記為已雙簽確認",
+  cardReopen: "重開",
+  cardReopenTitle: "重新開啟批註",
+  statusBarOpen: "{count} 待處理",
+  statusBarVerifyExtra: "（含 {count} 條公式待驗/存疑）",
+  statusBarTooltipOpen:
+    "目前文件有 {open} 條未解決批註{verifyExtra}（共 {total} 條），點擊開啟 MarkReview 審閱預覽",
+  statusBarTooltipIdle: "點擊開啟 MarkReview 審閱預覽（Ctrl+Alt+R）",
+  warnOpenMarkdown: "MarkReview：請先開啟一個 Markdown (.md) 檔案。",
+  msgNoOpenAnnotations: "MarkReview：目前文件「{file}」沒有未處理的批註。",
+  msgCopiedHandoff:
+    "MarkReview：已複製 {count} 條待處理批註／驗證的交接 Prompt，可直接貼給 Claude Code / Antigravity / Cursor / Codex！",
+  msgCopiedVerifyTargeted:
+    "MarkReview：已複製 {count} 條「🔬 形式化驗證」Prompt（強制執行 SymPy / Z3 / Lean 4 實測並回寫）！",
+  msgCopiedVerifyFullScan:
+    "MarkReview：目前尚無待驗卡片，已複製「🔬 全文公式形式化驗證」Prompt，貼給 AI Agent 即可通掃並回寫驗證卡片！",
+  msgCopiedReviewer:
+    "MarkReview：已複製「🟣 AI 審稿人通讀」Prompt，貼給 Claude Code / Antigravity / Cursor / Codex 即可自動寫入紫色審稿卡片！",
+  saveCleanLabel: "匯出純淨稿",
+  saveCleanTitle: "MarkReview · 匯出無批註純淨稿",
+  msgExportedClean: "MarkReview：已成功匯出無批註純淨稿至 {file}",
+  msgOpenExported: "開啟檢視",
+};
+
+const JA_UI: UiStrings = {
+  brandTitle: "任意の段落をダブルクリックして注釈を追加",
+  openBadgePrefix: "未解決",
+  openBadgeTitle: "すべての注釈・検証カード一覧を表示して移動",
+  syntaxTitle:
+    "Markdown ソースに書き込む形式（色付き span は MPE / GitHub 互換）",
+  syntaxSpan: "span (MPE 互換)",
+  syntaxBlockquote: "Markdown 引用",
+  syntaxCritic: "CriticMarkup {>><<}",
+  promptBtnLabel: "📋 AI プロンプト ▾",
+  promptBtnTitle:
+    "Claude Code / Antigravity / Cursor / Codex 向けの構造化プロンプトをコピー",
+  promptHandoffTitle: "📋 レビュー引き継ぎプロンプト",
+  promptHandoffDesc: "未解決の注釈と未検証の数式をまとめて AI に渡す",
+  promptVerifyTitle: "🔬 形式数学検証プロンプト",
+  promptVerifyDesc:
+    "SymPy / Z3 / Lean 4 の実機実行（暗算禁止）と検証カードの書き戻しを指示",
+  promptReviewerTitle: "🟣 AI レビュアー査読プロンプト",
+  promptReviewerDesc:
+    "AI に査読者として全文を精査させ、紫色の査読カードを本文下に追記",
+  exportCleanLabel: "🧹 クリーン出力",
+  exportCleanTitle: "すべての注釈と検証カードを取り除いたクリーン版を書き出す",
+  themePaperLabel: "☀️ ペーパー",
+  themeDarkLabel: "🌙 ダーク",
+  themeToggleTitle: "ペーパー白背景 / VS Code テーマを切り替え",
+  langSwitchTitle: "UI・ラベル・AI プロンプトの言語を切り替え",
+  langZhTitle: "簡体字中国語に切り替え（即時反映）",
+  langEnTitle: "英語に切り替え（即時反映）",
+  zoomOutTitle: "プレビューを縮小 (Ctrl + ホイール下 / Ctrl + -)",
+  zoomResetTitle: "クリックで 100% にリセット (Ctrl + 0 · Ctrl + ホイール対応)",
+  zoomInTitle: "プレビューを拡大 (Ctrl + ホイール上 / Ctrl + +)",
+  footerHintHtml:
+    "💡 段落をダブルクリックで注釈追加（<code>Alt+1~5</code> タグ切替、<code>Ctrl+Enter</code> 保存、<code>Ctrl+Z</code> 元に戻す）· 数式ブロックにホバーして <code>🔬 検証</code> · <code>Ctrl+ホイール</code> でズーム",
+  hoverVerifyLabel: "🔬 検証",
+  hoverVerifyTitle: "この数式の形式検証を開始 (SymPy / Z3 / Lean 4)",
+  hoverAddLabel: "✎ 注釈",
+  hoverAddTitle: "この段落の下に色付き注釈を追加（段落のダブルクリックも可）",
+  emptyMenu:
+    "注釈はまだありません — 段落をダブルクリックするか、数式の「🔬 検証」をクリックしてください",
+  defaultVerifyText: "上記の導出・定義域の前提・境界条件・数値例を検証する",
+  composerVerifyToolLabel: "検証ツール:",
+  composerVerifyStatusLabel: "ステータス:",
+  composerCustomToolHint: "このカードで使用中のカスタム検証ツール組み合わせ",
+  composerVerifyPlaceholder:
+    "検証したい導出・不等式・数値表を記述…（空のまま Ctrl+Enter で既定文を使用）",
+  composerNotePlaceholder:
+    "注釈を入力…（Ctrl+Enter でソースへ書込、Esc でキャンセル、Alt+1~5 でタグ切替）",
+  composerCancel: "キャンセル (Esc)",
+  composerSaveEdit: "変更を保存 (Ctrl+Enter)",
+  composerWriteSource: "ソースへ書込 (Ctrl+Enter)",
+  hotkeyPrefix: "ショートカット Alt+",
+  renderMsLabel: "描画時間",
+  cardAnchorTitle: "段落アンカー",
+  cardVerifyToolTitle: "形式検証ツール",
+  cardVerifyStatusTitle: "検証ステータス",
+  cardEdit: "編集",
+  cardEditTitle: "注釈を編集",
+  cardDelete: "削除",
+  cardDeleteTitle: "注釈を削除",
+  cardVerifyMarkPassed: "検証済み",
+  cardVerifyMarkPassedTitle: "検証済みとしてマーク",
+  cardVerifyReopen: "再検証",
+  cardVerifyReopenTitle: "保留状態に戻す",
+  cardApprove: "承認",
+  cardApproveTitle: "承認済みとしてマーク",
+  cardReopen: "再オープン",
+  cardReopenTitle: "注釈を未解決に戻す",
+  statusBarOpen: "{count} 件未解決",
+  statusBarVerifyExtra: "（数式検証 {count} 件含む）",
+  statusBarTooltipOpen:
+    "未解決の注釈 {open} 件{verifyExtra}（全 {total} 件）— クリックして MarkReview プレビューを開く",
+  statusBarTooltipIdle: "クリックして MarkReview プレビューを開く (Ctrl+Alt+R)",
+  warnOpenMarkdown: "MarkReview: 先に Markdown (.md) ファイルを開いてください。",
+  msgNoOpenAnnotations: "MarkReview: 「{file}」に未解決の注釈はありません。",
+  msgCopiedHandoff:
+    "MarkReview: 未解決の注釈 {count} 件を AI ハンドオフプロンプトとしてコピーしました — Claude Code / Antigravity / Cursor / Codex に貼り付けてください。",
+  msgCopiedVerifyTargeted:
+    "MarkReview: 未検証カード {count} 件の形式数学検証プロンプトをコピーしました（SymPy / Z3 / Lean 4 の実機実行を強制）。",
+  msgCopiedVerifyFullScan:
+    "MarkReview: 未検証カードがないため、文書全体の形式数学検証プロンプトをコピーしました。",
+  msgCopiedReviewer:
+    "MarkReview: AI レビュアー査読プロンプトをコピーしました — AI エージェントに貼り付けると紫色の査読カードを本文下に直接追記します。",
+  saveCleanLabel: "クリーンコピーを保存",
+  saveCleanTitle: "MarkReview · クリーンコピーをエクスポート（全注釈を削除）",
+  msgExportedClean: "MarkReview: クリーンコピーを {file} に出力しました",
+  msgOpenExported: "ファイルを開く",
 };
 
 const DE_UI: UiStrings = {
-  brandTitle:
-    "Doppelklicken Sie auf einen beliebigen Absatz, um ihn mit Anmerkungen zu versehen",
+  brandTitle: "Beliebigen Absatz doppelklicken, um eine Anmerkung hinzuzufügen",
   openBadgePrefix: "Offen",
-  openBadgeTitle:
-    "Durchsuchen Sie alle Anmerkungen und Verifizierungskarten und springen Sie zu ihnen",
+  openBadgeTitle: "Alle Anmerkungen & Verifikationskarten durchsuchen und anspringen",
   syntaxTitle:
-    "In Markdown geschriebenes Quellformat (farbiger Bereich ist kompatibel mit MPE und GitHub)",
-  syntaxSpan: "Spanne (MPE)",
-  syntaxBlockquote: "Markdown-Angebot",
-  syntaxCritic: "KritikerMarkup {>><<}",
-  promptBtnLabel: "📋 KI-Eingabeaufforderung ▾",
+    "Quellformat für Markdown (farbiges span ist kompatibel mit MPE & GitHub)",
+  syntaxSpan: "span (MPE)",
+  syntaxBlockquote: "Markdown-Zitat",
+  syntaxCritic: "CriticMarkup {>><<}",
+  promptBtnLabel: "📋 KI-Prompt ▾",
   promptBtnTitle:
-    "Kopieren Sie strukturierte Eingabeaufforderungen zur Zusammenarbeit für Claude Code / Antigravity / Cursor / Codex",
-  promptHandoffTitle: "📋 Überprüfen Sie die Übergabeaufforderung",
+    "Strukturierte Prompts für Claude Code / Antigravity / Cursor / Codex kopieren",
+  promptHandoffTitle: "📋 Review-Übergabe-Prompt",
   promptHandoffDesc:
-    "Gruppieren Sie alle ungelösten Anmerkungen und ausstehenden Formelprüfungen für Ihren KI-Agenten",
-  promptVerifyTitle: "🔬 Formale Aufforderung zur mathematischen Überprüfung",
+    "Alle offenen Anmerkungen & ausstehenden Formelprüfungen für den KI-Agenten bündeln",
+  promptVerifyTitle: "🔬 Formales Mathematik-Verifikations-Prompt",
   promptVerifyDesc:
-    "Erfordert eine echte SymPy-/Z3-/Lean-4-Ausführung (keine Kopfrechnung) und ein Zurückschreiben der Karte",
-  promptReviewerTitle: "🟣 AI Reviewer Audit-Eingabeaufforderung",
+    "Echte SymPy / Z3 / Lean 4-Ausführung (kein Kopfrechnen) und Karten-Rückschreibung erzwingen",
+  promptReviewerTitle: "🟣 KI-Gutachter-Prüf-Prompt",
   promptReviewerDesc:
-    "Lassen Sie Ihren KI-Agenten den Entwurf prüfen und inline lila Kritikkarten schreiben",
-  exportCleanLabel: "🧹 Saubere Kopie",
+    "Den Entwurf kritisch prüfen lassen und violette Gutachterkarten direkt im Text einfügen",
+  exportCleanLabel: "🧹 Bereinigte Kopie",
   exportCleanTitle:
-    "Entfernen Sie alle Anmerkungen und Verifizierungskarten in einer sauberen Kopie",
+    "Alle Anmerkungen & Verifikationskarten in einer bereinigten Kopie entfernen",
   themePaperLabel: "☀️ Papier",
   themeDarkLabel: "🌙 Dunkel",
-  themeToggleTitle: "Papier-/VS-Code-Design umschalten",
-  langSwitchTitle:
-    "Schnittstelle, Tags und KI-Eingabeaufforderungssprache wechseln (中文 / EN)",
-  langZhTitle: "Wechseln Sie zu vereinfachtem Chinesisch (sofort)",
-  langEnTitle: "Wechseln Sie zu Englisch (sofort)",
+  themeToggleTitle: "Papier- / VS Code-Design umschalten",
+  langSwitchTitle: "Sprache für Oberfläche, Labels & KI-Prompts wechseln",
+  langZhTitle: "Zu Vereinfachtem Chinesisch wechseln (sofort)",
+  langEnTitle: "Zu Englisch wechseln (sofort)",
+  zoomOutTitle: "Vorschau verkleinern (Strg + Mausrad runter / Strg + -)",
+  zoomResetTitle: "Klicken zum Zurücksetzen auf 100 % (Strg + 0 · Strg + Mausrad)",
+  zoomInTitle: "Vorschau vergrößern (Strg + Mausrad hoch / Strg + +)",
   footerHintHtml:
-    "💡 Doppelklicken Sie auf einen beliebigen Absatz, um ihn mit Anmerkungen zu versehen (<code>Alt+1~5</code>-Tags, <code>Strg+Enter</code> Speichern, <code>Strg+Z</code> rückgängig machen). · Bewegen Sie den Mauszeiger über die mathematischen Blöcke für <code>🔬 Überprüfen</code>",
-  hoverVerifyLabel: "🔬 Überprüfen",
-  hoverVerifyTitle:
-    "Starten Sie die formale mathematische Überprüfung (SymPy / Z3 / Lean 4)",
-  hoverAddLabel: "✎ Hinweis",
+    "💡 Absatz doppelklicken zum Kommentieren (<code>Alt+1~5</code> Typ, <code>Strg+Enter</code> speichern, <code>Strg+Z</code> rückgängig) · Über Formeln fahren für <code>🔬 Prüfen</code> · <code>Strg+Mausrad</code> Zoom",
+  hoverVerifyLabel: "🔬 Prüfen",
+  hoverVerifyTitle: "Formale Mathematik-Prüfung starten (SymPy / Z3 / Lean 4)",
+  hoverAddLabel: "✎ Notiz",
   hoverAddTitle:
-    "Fügen Sie unten eine farbcodierte Anmerkung hinzu (oder doppelklicken Sie auf den Absatz).",
+    "Farbcodierte Anmerkung darunter einfügen (oder Absatz doppelklicken)",
   emptyMenu:
-    "Noch keine Anmerkungen – doppelklicken Sie auf einen Absatz oder klicken Sie auf 🔬 Bei Mathematik überprüfen",
+    "Noch keine Anmerkungen — Absatz doppelklicken oder bei einer Formel auf 🔬 Prüfen klicken",
   defaultVerifyText:
-    "Überprüfen Sie die Ableitung, Domänenannahmen, Grenzfälle und numerischen Beispiele oben",
-  composerVerifyToolLabel: "Prüfer:",
+    "Herleitung, Definitionsannahmen, Grenzfälle und Zahlenbeispiele oben überprüfen",
+  composerVerifyToolLabel: "Prüftool:",
   composerVerifyStatusLabel: "Status:",
-  composerCustomToolHint:
-    "Benutzerdefinierte Verifiziererkombination, die auf dieser Karte verwendet wird",
+  composerCustomToolHint: "Benutzerdefinierte Prüftool-Kombination dieser Karte",
   composerVerifyPlaceholder:
-    "Beschreiben Sie die zu überprüfende Ableitung, Ungleichung oder numerische Tabelle ... (Strg+Eingabe verwendet Standardprüfung)",
+    "Zu prüfende Herleitung, Ungleichung oder Wertetabelle beschreiben… (Strg+Enter nutzt Standardtext)",
   composerNotePlaceholder:
-    "Anmerkung schreiben… (Strg+Enter schreibt in die Quelle, Esc bricht ab, Alt+1~5 wechselt Tag)",
+    "Anmerkung eingeben… (Strg+Enter schreibt in die Quelle, Esc bricht ab, Alt+1~5 wechselt Tag)",
   composerCancel: "Abbrechen (Esc)",
-  composerSaveEdit: "Änderungen speichern (Strg+Eingabetaste)",
-  composerWriteSource: "In Quelle schreiben (Strg+Eingabe)",
-  hotkeyPrefix: "Tastenkombination Alt+",
-  renderMsLabel: "Eingerendert in",
+  composerSaveEdit: "Änderungen speichern (Strg+Enter)",
+  composerWriteSource: "In Quelle schreiben (Strg+Enter)",
+  hotkeyPrefix: "Kurzbefehl Alt+",
+  renderMsLabel: "Gerendert in",
   cardAnchorTitle: "Absatzanker",
-  cardVerifyToolTitle: "Formales Verifizierungstool",
-  cardVerifyStatusTitle: "Verifizierungsstatus",
+  cardVerifyToolTitle: "Formales Verifikationstool",
+  cardVerifyStatusTitle: "Verifikationsstatus",
   cardEdit: "Bearbeiten",
   cardEditTitle: "Anmerkung bearbeiten",
   cardDelete: "Löschen",
   cardDeleteTitle: "Anmerkung löschen",
   cardVerifyMarkPassed: "Verifiziert",
   cardVerifyMarkPassedTitle: "Als verifiziert markieren",
-  cardVerifyReopen: "Überprüfen Sie es erneut",
-  cardVerifyReopenTitle: "Zurücksetzen auf ausstehend",
-  cardApprove: "Genehmigen",
-  cardApproveTitle: "Als Mitunterzeichner markieren",
+  cardVerifyReopen: "Neu prüfen",
+  cardVerifyReopenTitle: "Auf ausstehend zurücksetzen",
+  cardApprove: "Freigeben",
+  cardApproveTitle: "Als freigegeben markieren",
   cardReopen: "Wieder öffnen",
-  cardReopenTitle: "Anmerkung erneut öffnen",
+  cardReopenTitle: "Anmerkung wieder öffnen",
   statusBarOpen: "{count} offen",
+  statusBarVerifyExtra: " (inkl. {count} offener Formelprüfungen)",
   statusBarTooltipOpen:
-    "{open} ungelöste Anmerkung(en){verifyExtra} ({total} insgesamt) – klicken Sie, um die MarkReview-Vorschau zu öffnen",
-  statusBarTooltipIdle:
-    "Klicken Sie hier, um die MarkReview-Vorschau zu öffnen (Strg+Alt+R)",
-  warnOpenMarkdown: "MarkReview: Bitte öffnen Sie zuerst eine Markdown-Datei (.md).",
-  msgNoOpenAnnotations: "MarkReview: Keine ungelösten Anmerkungen in „{file}“.",
+    "{open} offene Anmerkung(en){verifyExtra} ({total} gesamt) — klicken für MarkReview-Vorschau",
+  statusBarTooltipIdle: "Klicken, um die MarkReview-Vorschau zu öffnen (Strg+Alt+R)",
+  warnOpenMarkdown: "MarkReview: Bitte zuerst eine Markdown-Datei (.md) öffnen.",
+  msgNoOpenAnnotations: "MarkReview: Keine offenen Anmerkungen in „{file}“.",
   msgCopiedHandoff:
-    "MarkReview: {count} offene Anmerkung(en) als KI-Übergabeaufforderung kopiert – in Claude Code / Antigravity / Cursor / Codex einfügen!",
+    "MarkReview: {count} offene Anmerkung(en) als KI-Übergabe-Prompt kopiert — in Claude Code / Antigravity / Cursor / Codex einfügen!",
   msgCopiedVerifyTargeted:
-    "MarkReview: Formale Verifizierungsaufforderung für {count} ausstehende Prüfung(en) kopiert (erzwingt die Ausführung von SymPy / Z3 / Lean 4)!",
+    "MarkReview: Formales Verifikations-Prompt für {count} ausstehende Prüfung(en) kopiert (erzwingt SymPy / Z3 / Lean 4)!",
   msgCopiedVerifyFullScan:
-    "MarkReview: Keine ausstehenden Verifizierungskarten – vollständige formale mathematische Verifizierungsaufforderung für Ihren KI-Agenten kopiert!",
+    "MarkReview: Keine offenen Prüfkarten — Gesamt-Dokument-Verifikations-Prompt für Ihren KI-Agenten kopiert!",
   msgCopiedReviewer:
-    "MarkReview: Kopierte AI-Reviewer-Audit-Eingabeaufforderung – fügen Sie sie in Ihren AI-Agenten ein, um lila Kritikkarten inline zu schreiben!",
-  saveCleanLabel: "Saubere Kopie exportieren",
-  saveCleanTitle:
-    "MarkReview · Saubere Kopie exportieren (alle Anmerkungen entfernen)",
-  msgExportedClean: "MarkReview: Saubere Kopie nach {file} exportiert",
+    "MarkReview: KI-Gutachter-Prompt kopiert — in Ihren KI-Agenten einfügen, um violette Kritikkarten direkt einzufügen!",
+  saveCleanLabel: "Bereinigte Kopie speichern",
+  saveCleanTitle: "MarkReview · Bereinigte Kopie exportieren (alle Anmerkungen entfernen)",
+  msgExportedClean: "MarkReview: Bereinigte Kopie nach {file} exportiert",
   msgOpenExported: "Datei öffnen",
 };
 
 const FR_UI: UiStrings = {
-  brandTitle: "Double-cliquez sur n’importe quel paragraphe pour l’annoter",
-  openBadgePrefix: "Ouvrir",
-  openBadgeTitle:
-    "Parcourez et accédez à toutes les annotations et cartes de vérification",
+  brandTitle: "Double-cliquez sur un paragraphe pour l'annoter",
+  openBadgePrefix: "Ouvertes",
+  openBadgeTitle: "Parcourir et atteindre toutes les annotations et cartes de vérification",
   syntaxTitle:
-    "Format source écrit en Markdown (l'étendue colorée est compatible avec MPE et GitHub)",
-  syntaxSpan: "portée (MPE)",
-  syntaxBlockquote: "Devis de démarque",
-  syntaxCritic: "Balisage critique {>><<}",
-  promptBtnLabel: "📋 Invite IA ▾",
+    "Format source écrit en Markdown (la balise span colorée est compatible MPE et GitHub)",
+  syntaxSpan: "span (MPE)",
+  syntaxBlockquote: "Citation Markdown",
+  syntaxCritic: "CriticMarkup {>><<}",
+  promptBtnLabel: "📋 Prompt IA ▾",
   promptBtnTitle:
-    "Copier les invites de collaboration structurées pour Claude Code/Antigravity/Cursor/Codex",
-  promptHandoffTitle: "📋 Examiner l'invite de transfert",
+    "Copier des prompts structurés pour Claude Code / Antigravity / Cursor / Codex",
+  promptHandoffTitle: "📋 Prompt de transfert de relecture",
   promptHandoffDesc:
-    "Regroupez toutes les annotations non résolues et les vérifications de formule en attente pour votre agent IA",
-  promptVerifyTitle: "🔬 Invite de vérification formelle des mathématiques",
+    "Regrouper toutes les annotations ouvertes et formules à vérifier pour votre agent IA",
+  promptVerifyTitle: "🔬 Prompt de vérification mathématique formelle",
   promptVerifyDesc:
-    "Nécessite une véritable exécution SymPy / Z3 / Lean 4 (pas de calcul mental) et une réécriture de la carte",
-  promptReviewerTitle: "🟣 Invite d'audit de l'évaluateur AI",
+    "Exiger une exécution réelle SymPy / Z3 / Lean 4 (sans calcul mental) et la mise à jour des cartes",
+  promptReviewerTitle: "🟣 Prompt d'audit de relecteur IA",
   promptReviewerDesc:
-    "Demandez à votre agent IA d'auditer le brouillon et de rédiger des cartes de critique violettes en ligne.",
+    "Demander à l'agent IA d'auditer le texte et d'insérer des cartes de critique violettes",
   exportCleanLabel: "🧹 Copie propre",
   exportCleanTitle:
-    "Supprimez toutes les annotations et cartes de vérification dans une copie vierge",
+    "Supprimer toutes les annotations et cartes de vérification dans une copie propre",
   themePaperLabel: "☀️ Papier",
   themeDarkLabel: "🌙 Sombre",
-  themeToggleTitle: "Toggle Thème Papier / VS Code",
-  langSwitchTitle:
-    "Interface de commutation, balises et langage d'invite AI (中文 / EN)",
+  themeToggleTitle: "Basculer entre le thème Papier et le thème VS Code",
+  langSwitchTitle: "Changer la langue de l'interface, des étiquettes et des prompts IA",
   langZhTitle: "Passer au chinois simplifié (instantané)",
   langEnTitle: "Passer à l'anglais (instantané)",
+  zoomOutTitle: "Dézoomer l'aperçu (Ctrl + Molette bas / Ctrl + -)",
+  zoomResetTitle: "Cliquer pour réinitialiser à 100 % (Ctrl + 0 · Ctrl + Molette)",
+  zoomInTitle: "Zoomer l'aperçu (Ctrl + Molette haut / Ctrl + +)",
   footerHintHtml:
-    "💡 Double-cliquez sur n'importe quel paragraphe à annoter (balises <code>Alt+1~5</code>, <code>Ctrl+Entrée</code> enregistrer, <code>Ctrl+Z</code> annuler) · Survolez les blocs mathématiques pour <code>🔬 Vérifier</code>",
+    "💡 Double-cliquez sur un paragraphe pour annoter (<code>Alt+1~5</code> type, <code>Ctrl+Entrée</code> enregistrer, <code>Ctrl+Z</code> annuler) · Survolez une formule pour <code>🔬 Vérifier</code> · <code>Ctrl+Molette</code> pour zoomer",
   hoverVerifyLabel: "🔬 Vérifier",
-  hoverVerifyTitle:
-    "Démarrer la vérification mathématique formelle (SymPy / Z3 / Lean 4)",
-  hoverAddLabel: "✎ Remarque",
+  hoverVerifyTitle: "Lancer une vérification mathématique formelle (SymPy / Z3 / Lean 4)",
+  hoverAddLabel: "✎ Note",
   hoverAddTitle:
-    "Ajoutez une annotation à code couleur ci-dessous (ou double-cliquez sur le paragraphe)",
+    "Ajouter une annotation colorée ci-dessous (ou double-cliquer sur le paragraphe)",
   emptyMenu:
-    "Aucune annotation pour l'instant — double-cliquez sur un paragraphe ou cliquez sur 🔬 Vérifier les mathématiques",
+    "Aucune annotation — double-cliquez sur un paragraphe ou cliquez sur 🔬 Vérifier sur une formule",
   defaultVerifyText:
-    "Vérifiez la dérivation, les hypothèses de domaine, les cas limites et les exemples numériques ci-dessus",
+    "Vérifier la dérivation, les hypothèses de domaine, les cas limites et les exemples numériques ci-dessus",
   composerVerifyToolLabel: "Vérificateur :",
-  composerVerifyStatusLabel: "Statut:",
-  composerCustomToolHint:
-    "Combinaison de vérificateur personnalisée utilisée sur cette carte",
+  composerVerifyStatusLabel: "Statut :",
+  composerCustomToolHint: "Combinaison de vérificateurs personnalisée sur cette carte",
   composerVerifyPlaceholder:
-    "Décrivez la dérivation, l'inégalité ou le tableau numérique à vérifier… (Ctrl+Entrée utilise la vérification par défaut)",
+    "Décrivez la dérivation, l'inégalité ou le tableau numérique à vérifier… (Ctrl+Entrée utilise la consigne par défaut)",
   composerNotePlaceholder:
-    "Écrire l'annotation… (Ctrl+Entrée écrit dans la source, Esc annule, Alt+1~5 change de balise)",
+    "Saisissez votre annotation… (Ctrl+Entrée écrit dans la source, Échap annule, Alt+1~5 change de type)",
   composerCancel: "Annuler (Échap)",
-  composerSaveEdit: "Enregistrer les modifications (Ctrl+Entrée)",
+  composerSaveEdit: "Enregistrer (Ctrl+Entrée)",
   composerWriteSource: "Écrire dans la source (Ctrl+Entrée)",
   hotkeyPrefix: "Raccourci Alt+",
-  renderMsLabel: "Rendu dans",
+  renderMsLabel: "Rendu en",
   cardAnchorTitle: "Ancre de paragraphe",
   cardVerifyToolTitle: "Outil de vérification formelle",
   cardVerifyStatusTitle: "Statut de vérification",
@@ -609,136 +858,131 @@ const FR_UI: UiStrings = {
   cardVerifyMarkPassed: "Vérifié",
   cardVerifyMarkPassedTitle: "Marquer comme vérifié",
   cardVerifyReopen: "Revérifier",
-  cardVerifyReopenTitle: "Réinitialiser en attente",
-  cardApprove: "Approuver",
+  cardVerifyReopenTitle: "Remettre en attente",
+  cardApprove: "Valider",
   cardApproveTitle: "Marquer comme co-signé",
   cardReopen: "Rouvrir",
   cardReopenTitle: "Rouvrir l'annotation",
-  statusBarOpen: "{count} ouvrir",
+  statusBarOpen: "{count} ouverte(s)",
+  statusBarVerifyExtra: " (dont {count} vérif. en attente/échec)",
   statusBarTooltipOpen:
-    "{open} annotation(s) non résolue(s){verifyExtra} ({total} total) — cliquez pour ouvrir l'aperçu de MarkReview",
-  statusBarTooltipIdle:
-    "Cliquez pour ouvrir l'aperçu de MarkReview (Ctrl+Alt+R)",
-  warnOpenMarkdown:
-    "MarkReview : veuillez d'abord ouvrir un fichier Markdown (.md).",
-  msgNoOpenAnnotations:
-    'MarkReview : aucune annotation non résolue dans "{file}".',
+    "{open} annotation(s) non résolue(s){verifyExtra} ({total} au total) — cliquer pour ouvrir MarkReview",
+  statusBarTooltipIdle: "Cliquer pour ouvrir l'aperçu MarkReview (Ctrl+Alt+R)",
+  warnOpenMarkdown: "MarkReview : veuillez d'abord ouvrir un fichier Markdown (.md).",
+  msgNoOpenAnnotations: 'MarkReview : aucune annotation ouverte dans « {file} ».',
   msgCopiedHandoff:
-    "MarkReview : {count} annotation(s) ouverte(s) copiée(s) en tant qu'invite de transfert d'IA — collez-les dans Claude Code/Antigravity/Cursor/Codex !",
+    "MarkReview : {count} annotation(s) ouverte(s) copiée(s) en prompt IA — collez-le dans Claude Code / Antigravity / Cursor / Codex !",
   msgCopiedVerifyTargeted:
-    "MarkReview : invite de vérification formelle copiée pour {count} vérification(s) en attente (applique l'exécution de SymPy / Z3 / Lean 4) !",
+    "MarkReview : prompt de vérification formelle copié pour {count} carte(s) en attente (exécution SymPy / Z3 / Lean 4 exigée) !",
   msgCopiedVerifyFullScan:
-    "MarkReview : aucune carte de vérification en attente – invite de vérification mathématique formelle du document complet copiée pour votre agent IA !",
+    "MarkReview : aucune carte en attente — prompt d'audit mathématique complet copié pour votre agent IA !",
   msgCopiedReviewer:
-    "MarkReview : invite d'audit de l'évaluateur d'IA copiée – collez-la dans votre agent d'IA pour rédiger des cartes de critique violettes en ligne !",
+    "MarkReview : prompt d'audit de relecteur IA copié — collez-le dans votre agent IA pour insérer des cartes violettes en ligne !",
   saveCleanLabel: "Exporter une copie propre",
-  saveCleanTitle:
-    "MarkReview · Exporter une copie propre (supprimer toutes les annotations)",
+  saveCleanTitle: "MarkReview · Exporter une copie propre (supprimer toutes les annotations)",
   msgExportedClean: "MarkReview : copie propre exportée vers {file}",
   msgOpenExported: "Ouvrir le fichier",
 };
 
 const KO_UI: UiStrings = {
-  brandTitle: "주석을 달려면 단락을 두 번 클릭하세요.",
-  openBadgePrefix: "열려 있는",
-  openBadgeTitle: "모든 주석 및 인증 카드를 찾아보고 이동하세요.",
+  brandTitle: "문단을 더블클릭하여 주석 추가",
+  openBadgePrefix: "미해결",
+  openBadgeTitle: "모든 주석 및 검증 카드 목록 보기 및 이동",
   syntaxTitle:
-    "Markdown에 작성된 소스 형식(색상 범위는 MPE 및 GitHub와 호환됨)",
-  syntaxSpan: "스팬(MPE)",
-  syntaxBlockquote: "마크다운 인용문",
-  syntaxCritic: "비평가마크업 {>><<}",
+    "Markdown 소스에 기록할 형식 (색상 span은 MPE 및 GitHub와 호환)",
+  syntaxSpan: "span (MPE 호환)",
+  syntaxBlockquote: "Markdown 인용구",
+  syntaxCritic: "CriticMarkup {>><<}",
   promptBtnLabel: "📋 AI 프롬프트 ▾",
   promptBtnTitle:
-    "Claude Code / Antigravity / Cursor / Codex에 대한 구조화된 협업 프롬프트 복사",
-  promptHandoffTitle: "📋 핸드오프 프롬프트 검토",
+    "Claude Code / Antigravity / Cursor / Codex용 구조화 협업 프롬프트 복사",
+  promptHandoffTitle: "📋 리뷰 전달 프롬프트",
   promptHandoffDesc:
-    "AI 에이전트에 대해 해결되지 않은 모든 주석 및 보류 중인 수식 검사를 그룹화합니다.",
-  promptVerifyTitle: "🔬 공식 수학 확인 프롬프트",
+    "문서의 모든 미해결 주석과 대기 중인 수식 검증을 모아 AI 에이전트에 전달",
+  promptVerifyTitle: "🔬 형식 수학 검증 프롬프트",
   promptVerifyDesc:
-    "실제 SymPy/Z3/Lean 4 실행(암산 없음) 및 카드 쓰기 저장 필요",
-  promptReviewerTitle: "🟣 AI 검토자 감사 프롬프트",
+    "암산 금지 — 실제 SymPy / Z3 / Lean 4 실행 후 검증 카드에 결과 기록 지시",
+  promptReviewerTitle: "🟣 AI 심사자 검토 프롬프트",
   promptReviewerDesc:
-    "AI 에이전트가 초안을 감사하고 보라색 비평 카드를 인라인으로 작성하도록 하세요.",
-  exportCleanLabel: "🧹 깨끗한 사본",
-  exportCleanTitle:
-    "모든 주석 및 확인 카드를 깨끗한 사본으로 제거하십시오.",
-  themePaperLabel: "☀️ 종이",
+    "AI 에이전트가 엄격한 심사자 관점으로 초안을 검토해 보라색 카드를 본문에 삽입",
+  exportCleanLabel: "🧹 클린 내보내기",
+  exportCleanTitle: "모든 주석과 검증 카드를 제거한 클린 복사본 내보내기",
+  themePaperLabel: "☀️ 페이퍼",
   themeDarkLabel: "🌙 다크",
-  themeToggleTitle: "Paper / VS Code 테마 전환",
-  langSwitchTitle: "스위치 인터페이스, 태그 및 AI 프롬프트 언어(中文/EN)",
-  langZhTitle: "중국어 간체로 전환(인스턴트)",
-  langEnTitle: "영어로 전환(인스턴트)",
+  themeToggleTitle: "페이퍼 / VS Code 테마 전환",
+  langSwitchTitle: "UI, 라벨 및 AI 프롬프트 언어 전환",
+  langZhTitle: "중국어 간체로 전환 (즉시 적용)",
+  langEnTitle: "영어로 전환 (즉시 적용)",
+  zoomOutTitle: "미리보기 축소 (Ctrl + 휠 아래 / Ctrl + -)",
+  zoomResetTitle: "클릭하여 100%로 재설정 (Ctrl + 0 · Ctrl + 휠 지원)",
+  zoomInTitle: "미리보기 확대 (Ctrl + 휠 위 / Ctrl + +)",
   footerHintHtml:
-    "💡 주석을 달려면 단락을 두 번 클릭하세요(<code>Alt+1~5</code> 태그, <code>Ctrl+Enter</code> 저장, <code>Ctrl+Z</code> 실행 취소) · <code>🔬 확인</code>에 대한 수학 블록 마우스 오버",
-  hoverVerifyLabel: "🔬 확인",
-  hoverVerifyTitle: "공식 수학 검증 시작(SymPy / Z3 / Lean 4)",
-  hoverAddLabel: "✎ 참고",
-  hoverAddTitle:
-    "아래에 색상으로 구분된 주석을 추가하세요(또는 단락을 두 번 클릭).",
+    "💡 문단 더블클릭으로 주석 추가 (<code>Alt+1~5</code> 태그, <code>Ctrl+Enter</code> 저장, <code>Ctrl+Z</code> 실행 취소) · 수식에 마우스를 올려 <code>🔬 검증</code> · <code>Ctrl+휠</code> 확대/축소",
+  hoverVerifyLabel: "🔬 검증",
+  hoverVerifyTitle: "형식 수학 검증 시작 (SymPy / Z3 / Lean 4)",
+  hoverAddLabel: "✎ 메모",
+  hoverAddTitle: "이 문단 아래에 색상 주석 추가 (문단 더블클릭도 가능)",
   emptyMenu:
-    "아직 주석이 없습니다. 단락을 두 번 클릭하거나 🔬 수학 확인을 클릭하세요.",
-  defaultVerifyText:
-    "위의 파생, 도메인 가정, 경계 사례 및 수치 예를 확인합니다.",
-  composerVerifyToolLabel: "검증자:",
+    "아직 주석이 없습니다 — 문단을 더블클릭하거나 수식의 🔬 검증을 클릭하세요",
+  defaultVerifyText: "위 수식의 유도 과정, 정의역 가정, 경계 조건 및 수치 예제를 검증",
+  composerVerifyToolLabel: "검증 도구:",
   composerVerifyStatusLabel: "상태:",
-  composerCustomToolHint: "이 카드에 사용된 맞춤 검증 도구 조합",
+  composerCustomToolHint: "이 카드에 사용된 사용자 지정 검증 도구 조합",
   composerVerifyPlaceholder:
-    "검증할 파생, 부등식 또는 수치표 설명… (Ctrl+Enter는 기본 확인을 사용함)",
+    "검증할 유도·부등식·수치표를 입력하세요… (빈 상태로 Ctrl+Enter 시 기본 문구 사용)",
   composerNotePlaceholder:
-    "주석 쓰기... (Ctrl+Enter는 소스에 쓰기, Esc는 취소, Alt+1~5는 태그 전환)",
-  composerCancel: "취소(Esc)",
-  composerSaveEdit: "변경 사항 저장(Ctrl+Enter)",
-  composerWriteSource: "소스에 쓰기(Ctrl+Enter)",
-  hotkeyPrefix: "바로가기 Alt+",
-  renderMsLabel: "렌더링됨",
-  cardAnchorTitle: "단락 앵커",
-  cardVerifyToolTitle: "공식 검증 도구",
-  cardVerifyStatusTitle: "확인 상태",
-  cardEdit: "편집하다",
-  cardEditTitle: "주석 수정",
+    "주석 내용을 입력하세요… (Ctrl+Enter 소스에 기록, Esc 취소, Alt+1~5 태그 전환)",
+  composerCancel: "취소 (Esc)",
+  composerSaveEdit: "변경 저장 (Ctrl+Enter)",
+  composerWriteSource: "소스에 기록 (Ctrl+Enter)",
+  hotkeyPrefix: "단축키 Alt+",
+  renderMsLabel: "렌더링 시간",
+  cardAnchorTitle: "문단 앵커",
+  cardVerifyToolTitle: "형식 검증 도구",
+  cardVerifyStatusTitle: "검증 상태",
+  cardEdit: "편집",
+  cardEditTitle: "주석 편집",
   cardDelete: "삭제",
   cardDeleteTitle: "주석 삭제",
-  cardVerifyMarkPassed: "확인됨",
-  cardVerifyMarkPassedTitle: "확인됨으로 표시",
-  cardVerifyReopen: "재인증",
-  cardVerifyReopenTitle: "보류 중으로 재설정",
-  cardApprove: "승인하다",
-  cardApproveTitle: "공동 서명자로 표시",
-  cardReopen: "다시 열다",
+  cardVerifyMarkPassed: "검증됨",
+  cardVerifyMarkPassedTitle: "검증 완료로 표시",
+  cardVerifyReopen: "재검증",
+  cardVerifyReopenTitle: "대기 상태로 재설정",
+  cardApprove: "승인",
+  cardApproveTitle: "승인 완료로 표시",
+  cardReopen: "다시 열기",
   cardReopenTitle: "주석 다시 열기",
-  statusBarOpen: "{count} 열려 있는",
+  statusBarOpen: "{count}개 미해결",
+  statusBarVerifyExtra: " (수식 검증 {count}개 포함)",
   statusBarTooltipOpen:
-    "{open} 해결되지 않은 주석{verifyExtra} ({total} 총) - MarkReview 미리 보기를 열려면 클릭하세요.",
-  statusBarTooltipIdle:
-    "MarkReview 미리 보기를 열려면 클릭하세요(Ctrl+Alt+R).",
-  warnOpenMarkdown: "MarkReview: 먼저 Markdown(.md) 파일을 열어주세요.",
-  msgNoOpenAnnotations:
-    'MarkReview: "{file}"에 해결되지 않은 주석이 없습니다.',
+    "미해결 주석 {open}개{verifyExtra} (전체 {total}개) — 클릭하여 MarkReview 미리보기 열기",
+  statusBarTooltipIdle: "클릭하여 MarkReview 미리보기 열기 (Ctrl+Alt+R)",
+  warnOpenMarkdown: "MarkReview: 먼저 Markdown (.md) 파일을 열어주세요.",
+  msgNoOpenAnnotations: 'MarkReview: "{file}"에 미해결 주석이 없습니다.',
   msgCopiedHandoff:
-    "MarkReview: {count}개의 열린 주석을 AI Handoff 프롬프트로 복사했습니다. Claude Code / Antigravity / Cursor / Codex에 붙여넣으세요!",
+    "MarkReview: 미해결 주석 {count}개를 AI 전달 프롬프트로 복사했습니다 — Claude Code / Antigravity / Cursor / Codex에 붙여넣으세요!",
   msgCopiedVerifyTargeted:
-    "MarkReview: {count} 보류 중인 검사에 대한 공식 확인 프롬프트가 복사되었습니다(SymPy / Z3 / Lean 4 실행 시행)!",
+    "MarkReview: 대기 중인 검증 카드 {count}개의 형식 수학 검증 프롬프트를 복사했습니다 (SymPy / Z3 / Lean 4 실행 필수)!",
   msgCopiedVerifyFullScan:
-    "MarkReview: 보류 중인 확인 카드가 없습니다. AI 에이전트에 대한 전체 문서 형식 수학 확인 프롬프트가 복사되었습니다!",
+    "MarkReview: 대기 중인 검증 카드가 없어 전체 문서 형식 수학 검증 프롬프트를 복사했습니다!",
   msgCopiedReviewer:
-    "MarkReview: 복사된 AI 검토자 감사 프롬프트 — 보라색 비평 카드를 인라인으로 작성하려면 AI 에이전트에 붙여넣으세요!",
-  saveCleanLabel: "깨끗한 사본 내보내기",
-  saveCleanTitle: "MarkReview · 깨끗한 사본 내보내기(모든 주석 제거)",
-  msgExportedClean:
-    "MarkReview: 깨끗한 사본을 {file}(으)로 내보냈습니다.",
+    "MarkReview: AI 심사자 검토 프롬프트를 복사했습니다 — AI 에이전트에 붙여넣으면 보라색 심사 카드를 본문에 직접 작성합니다!",
+  saveCleanLabel: "클린 복사본 저장",
+  saveCleanTitle: "MarkReview · 클린 복사본 내보내기 (모든 주석 제거)",
+  msgExportedClean: "MarkReview: 클린 복사본을 {file}에 내보냈습니다",
   msgOpenExported: "파일 열기",
 };
 
 const UI_BY_LOCALE: Record<ResolvedLocale, UiStrings> = {
   "zh-CN": ZH_UI,
+  "zh-TW": ZH_TW_UI,
   en: EN_UI,
   ja: JA_UI,
-  "zh-TW": ZH_TW_UI,
   de: DE_UI,
   fr: FR_UI,
   ko: KO_UI,
 };
 
 export function getUiStrings(locale: ResolvedLocale): UiStrings {
-  return UI_BY_LOCALE[locale] ?? ZH_UI;
+  return UI_BY_LOCALE[locale] ?? EN_UI;
 }

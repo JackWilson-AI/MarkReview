@@ -1,6 +1,9 @@
 import {
+  getAllTagLabels,
+  getAllVerifyStatusLabels,
   getTagLabel,
   getVerifyStatusLabel,
+  isChineseLocale,
 } from "./i18n";
 import {
   AnnotationFormatOptions,
@@ -19,6 +22,9 @@ for (const preset of TAG_PRESETS) {
   LABEL_TO_TAG.set(preset.label.toLowerCase(), preset.id);
   LABEL_TO_TAG.set(preset.enLabel.toLowerCase(), preset.id);
   LABEL_TO_TAG.set(preset.id.toLowerCase(), preset.id);
+}
+for (const { tag, label } of getAllTagLabels()) {
+  LABEL_TO_TAG.set(label.toLowerCase(), tag);
 }
 // Extra common aliases (Chinese & English)
 LABEL_TO_TAG.set("批注", "note");
@@ -86,6 +92,9 @@ const STATUS_ALIASES = new Map<string, VerifyStatus>([
   ["错误", "failed"],
   ["❌", "failed"],
 ]);
+for (const { status, label } of getAllVerifyStatusLabels()) {
+  STATUS_ALIASES.set(label.replace(/[⏳✅❌🔬\s]/g, "").toLowerCase(), status);
+}
 
 export function normalizeVerifyStatus(raw?: string): VerifyStatus | undefined {
   if (!raw) return undefined;
@@ -250,9 +259,9 @@ function buildVerifyHeaderText(
 ): string {
   const baseLabel = getTagLabel("verify", locale);
   const statusLabel = getVerifyStatusLabel(status, locale);
-  return locale === "en"
-    ? `${baseLabel} | ${tool} | ${statusLabel}`
-    : `${baseLabel}｜${tool}｜${statusLabel}`;
+  return isChineseLocale(locale)
+    ? `${baseLabel}｜${tool}｜${statusLabel}`
+    : `${baseLabel} | ${tool} | ${statusLabel}`;
 }
 
 /**
@@ -267,7 +276,7 @@ export function formatAnnotation(
   const preset = TAG_MAP[tag] ?? TAG_MAP.note;
   const locale: ResolvedLocale = options?.locale ?? "zh-CN";
   const labelText = getTagLabel(tag, locale);
-  const colon = locale === "en" ? ": " : "：";
+  const colon = isChineseLocale(locale) ? "：" : ": ";
   const cleaned = rawText.replace(/\r\n/g, "\n").trim();
 
   if (tag === "verify") {
@@ -746,7 +755,7 @@ export function buildAiHandoffPrompt(
   const critiques = items.filter((a) => a.tag === "reviewer");
   const approved = items.filter((a) => a.tag === "approved");
 
-  if (locale === "en") {
+  if (locale !== "zh-CN") {
     const out: string[] = [
       `Please review the following **${items.length} annotation / verification item(s)** in \`${fileName}\` and process each according to its tag semantics:`,
       "",
@@ -856,7 +865,7 @@ export function buildFormalVerifyPrompt(
   const mode: "targeted" | "full-scan" =
     pendingVerifies.length > 0 ? "targeted" : "full-scan";
 
-  if (locale === "en") {
+  if (locale !== "zh-CN") {
     const passExample = formatAnnotation(
       "verify",
       "Briefly summarize verifier, checked domain/tolerance, and proof result (e.g., Z3 proved ∀t_i>0 W̄ ≥ t̄/2; SymPy verified worked table 2.5/3.0 with zero error)",
@@ -1008,7 +1017,7 @@ export function buildAiReviewerPrompt(
     (a) => a.tag === "reviewer" && !a.resolved
   ).length;
 
-  if (locale === "en") {
+  if (locale !== "zh-CN") {
     const cardExample = formatAnnotation(
       "reviewer",
       "Point out logical gaps, unstated assumptions, missing edge cases, weak baselines, or imprecise phrasing, and propose an actionable fix",

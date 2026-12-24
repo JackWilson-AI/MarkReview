@@ -56,7 +56,7 @@ const webviewConfig = {
 
 // Also emit pure ESM core bundles for fast zero-transpile node:test runs
 const coreTestConfig = {
-  entryPoints: ["src/annotationCodec.ts", "src/markdownBlocks.ts"],
+  entryPoints: ["src/annotationCodec.ts", "src/markdownBlocks.ts", "src/i18n.ts"],
   bundle: true,
   outdir: "dist/core",
   format: "esm",

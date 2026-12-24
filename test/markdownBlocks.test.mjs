@@ -78,6 +78,20 @@ test("renderDocumentToBlocks renders formal verify cards with tool and status ba
   assert.match(annEn[0].html, /Edit/);
   assert.match(annEn[1].html, /❌ Failed/);
   assert.match(annEn[1].html, /Verified/);
+
+  // Same document rendered in Japanese & German locales should localize tags, status & actions
+  const resJa = renderDocumentToBlocks(md, "ja");
+  const annJa = resJa.blocks.filter((b) => b.kind === "annotation");
+  assert.match(annJa[0].html, /形式検証/);
+  assert.match(annJa[0].html, /✅ 検証済み/);
+  assert.match(annJa[0].html, /再検証/);
+  assert.match(annJa[0].html, /編集/);
+
+  const resDe = renderDocumentToBlocks(md, "de");
+  const annDe = resDe.blocks.filter((b) => b.kind === "annotation");
+  assert.match(annDe[0].html, /Formale Prüfung/);
+  assert.match(annDe[0].html, /✅ Verifiziert/);
+  assert.match(annDe[0].html, /Bearbeiten/);
 });
 
 test("incremental block hashes stay identical for untouched blocks and KaTeX cache accelerates long manuscripts", () => {

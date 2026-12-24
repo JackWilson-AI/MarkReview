@@ -1,4 +1,6 @@
 import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
 import test from "node:test";
 import {
   buildAiHandoffPrompt,
@@ -9,6 +11,13 @@ import {
   formatAnnotation,
   stripAllAnnotations,
 } from "../dist/core/annotationCodec.mjs";
+import {
+  getTagLabel,
+  getUiStrings,
+  getVerifyStatusLabel,
+  resolveLocale,
+  SUPPORTED_LOCALES,
+} from "../dist/core/i18n.mjs";
 
 const SAMPLE_IEEE_MD = `## Section II: 系统模型与问题建模
 
@@ -353,5 +362,67 @@ test("cross-language round-trip compatibility across ja, zh-TW, de, fr, and ko",
     const stripped = stripAllAnnotations(doc);
     assert.doesNotMatch(stripped, /注釈テスト|註釋測試|Prüfhinweis|Note de revue|주석 테스트/);
     assert.match(stripped, /## Section/);
+  }
+});
+
+test("resolveLocale, localized labels, AI prompts, and all 7 package.nls manifests are valid and consistent", () => {
+  // Explicit locale selection
+  for (const loc of SUPPORTED_LOCALES) {
+    assert.equal(resolveLocale(loc, "en-US"), loc);
+  }
+  // Auto detection from VS Code display language
+  assert.equal(resolveLocale("auto", "zh-cn"), "zh-CN");
+  assert.equal(resolveLocale("auto", "zh-tw"), "zh-TW");
+  assert.equal(resolveLocale("auto", "zh-HK"), "zh-TW");
+  assert.equal(resolveLocale("auto", "ja"), "ja");
+  assert.equal(resolveLocale("auto", "de-DE"), "de");
+  assert.equal(resolveLocale("auto", "fr-FR"), "fr");
+  assert.equal(resolveLocale("auto", "ko-KR"), "ko");
+  assert.equal(resolveLocale("auto", "es-ES"), "en");
+
+  // Non-zh-CN locales must receive English AI prompts (never Simplified Chinese fallback)
+  const sampleDoc = `## Section\n\n${formatAnnotation("fix", "Check proof", "span", { locale: "ja" })}\n`;
+  for (const loc of ["en", "zh-TW", "ja", "de", "fr", "ko"]) {
+    const { prompt } = buildAiHandoffPrompt(sampleDoc, "paper.md", false, loc);
+    assert.match(prompt, /Please review the following/);
+    assert.doesNotMatch(prompt, /请审阅文档/);
+  }
+
+  // Verify every locale defines zoom strings & non-empty labels/statuses, and verify statuses round-trip
+  for (const loc of SUPPORTED_LOCALES) {
+    const ui = getUiStrings(loc);
+    assert.ok(ui.zoomOutTitle.length > 0, `Missing zoomOutTitle for ${loc}`);
+    assert.ok(ui.zoomResetTitle.length > 0, `Missing zoomResetTitle for ${loc}`);
+    assert.ok(ui.zoomInTitle.length > 0, `Missing zoomInTitle for ${loc}`);
+    assert.ok(ui.statusBarVerifyExtra.includes("{count}"), `Missing {count} in statusBarVerifyExtra for ${loc}`);
+    assert.ok(getTagLabel("fix", loc).length > 0);
+    for (const status of ["pending", "verified", "failed"]) {
+      assert.ok(getVerifyStatusLabel(status, loc).length > 0);
+      const formatted = formatAnnotation("verify", "Check bound", "span", {
+        verifyTool: "Z3",
+        verifyStatus: status,
+        locale: loc,
+      });
+      const parsed = extractAnnotations(`$$x>0$$\n\n${formatted}\n`);
+      assert.equal(parsed.length, 1, `Verify status ${status} failed parse in ${loc}`);
+      assert.equal(parsed[0].verifyStatus, status, `Verify status mismatch for ${status} in ${loc}`);
+      assert.equal(parsed[0].resolved, status === "verified");
+    }
+  }
+
+  // Validate all package.nls*.json manifests against package.json and preserve MarkReview brand
+  const rootDir = path.resolve(path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, "$1")), "..");
+  const pkg = JSON.parse(fs.readFileSync(path.join(rootDir, "package.json"), "utf8"));
+  const refs = [...new Set([...JSON.stringify(pkg).matchAll(/%([a-zA-Z0-9_.-]+)%/g)].map((m) => m[1]))];
+  const nlsFiles = fs
+    .readdirSync(rootDir)
+    .filter((f) => /^package\.nls(\.[a-z-]+)?\.json$/.test(f));
+  assert.equal(nlsFiles.length, 7, `Expected 7 package.nls manifests, got ${nlsFiles.join(", ")}`);
+  for (const file of nlsFiles) {
+    const data = JSON.parse(fs.readFileSync(path.join(rootDir, file), "utf8"));
+    for (const key of refs) {
+      assert.ok(key in data, `Missing NLS key "${key}" in ${file}`);
+    }
+    assert.equal(data["cmd.openPreviewShort"], "MarkReview", `Brand name must remain MarkReview in ${file}`);
   }
 });

@@ -9,7 +9,12 @@ import {
   formatAnnotation,
   stripAllAnnotations,
 } from "./annotationCodec";
-import { getUiStrings, resolveLocale } from "./i18n";
+import {
+  getUiStrings,
+  LOCALE_DISPLAY_NAMES,
+  resolveLocale,
+  SUPPORTED_LOCALES,
+} from "./i18n";
 import { renderDocumentToBlocks } from "./markdownBlocks";
 import {
   AnnotationSyntax,
@@ -540,7 +545,7 @@ export class MarkReviewPanel {
       }
 
       case "setLocale": {
-        const allowed: LocaleMode[] = ["auto", "zh-CN", "en"];
+        const allowed: LocaleMode[] = ["auto", ...SUPPORTED_LOCALES];
         if (allowed.includes(msg.locale)) {
           await vscode.workspace
             .getConfiguration("markreview")
@@ -683,6 +688,10 @@ export class MarkReviewPanel {
     const verifyStatusJson = JSON.stringify(VERIFY_STATUS_META).replace(/</g, "\\u003c");
     const initLocale = getPreviewConfig().locale;
     const ui = getUiStrings(initLocale);
+    const langOptionsHtml = SUPPORTED_LOCALES.map(
+      (loc) =>
+        `<option value="${loc}"${loc === initLocale ? " selected" : ""}>${LOCALE_DISPLAY_NAMES[loc]}</option>`
+    ).join("");
 
     return `<!DOCTYPE html>
 <html lang="${initLocale}">
@@ -711,10 +720,9 @@ export class MarkReviewPanel {
           <button type="button" class="mr-zoom-val" id="mr-zoom-reset" title="${ui.zoomResetTitle}">100%</button>
           <button type="button" class="mr-zoom-btn" id="mr-zoom-in" title="${ui.zoomInTitle}" aria-label="${ui.zoomInTitle}">+</button>
         </div>
-        <div class="mr-lang-switch" id="mr-lang-switch" role="group" aria-label="Language" title="${ui.langSwitchTitle}">
-          <button type="button" class="mr-lang-opt${initLocale === "zh-CN" ? " is-active" : ""}" id="mr-lang-zh" data-locale="zh-CN" title="${ui.langZhTitle}" aria-pressed="${initLocale === "zh-CN"}">中</button>
-          <button type="button" class="mr-lang-opt${initLocale === "en" ? " is-active" : ""}" id="mr-lang-en" data-locale="en" title="${ui.langEnTitle}" aria-pressed="${initLocale === "en"}">EN</button>
-        </div>
+        <select class="mr-select mr-lang-select" id="mr-lang-select" aria-label="Language" title="${ui.langSwitchTitle}">
+          ${langOptionsHtml}
+        </select>
       </div>
     </div>
     <div class="mr-toolbar-right">

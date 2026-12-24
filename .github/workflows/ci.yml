@@ -36,14 +36,15 @@ jobs:
           node -e '
             const fs = require("node:fs");
             const pkg = JSON.parse(fs.readFileSync("package.json", "utf8"));
-            const en = JSON.parse(fs.readFileSync("package.nls.json", "utf8"));
-            const zh = JSON.parse(fs.readFileSync("package.nls.zh-cn.json", "utf8"));
-            const refs = [...JSON.stringify(pkg).matchAll(/%([a-zA-Z0-9_.-]+)%/g)].map(m => m[1]);
-            for (const key of new Set(refs)) {
-              if (!(key in en)) throw new Error("Missing key in package.nls.json: " + key);
-              if (!(key in zh)) throw new Error("Missing key in package.nls.zh-cn.json: " + key);
+            const nlsFiles = fs.readdirSync(".").filter(f => /^package\.nls(\.[a-z-]+)?\.json$/.test(f)).sort();
+            const refs = [...new Set([...JSON.stringify(pkg).matchAll(/%([a-zA-Z0-9_.-]+)%/g)].map(m => m[1]))];
+            for (const file of nlsFiles) {
+              const data = JSON.parse(fs.readFileSync(file, "utf8"));
+              for (const key of refs) {
+                if (!(key in data)) throw new Error("Missing key in " + file + ": " + key);
+              }
             }
-            console.log("Validated " + new Set(refs).size + " NLS keys across en and zh-cn.");
+            console.log("Validated " + refs.length + " NLS keys across " + nlsFiles.length + " files: " + nlsFiles.join(", "));
           '
 
       - name: Typecheck

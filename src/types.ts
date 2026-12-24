@@ -4,9 +4,24 @@ export type AnnotationSyntax = "span" | "blockquote" | "criticmarkup";
 
 export type PreviewTheme = "paper" | "vscode";
 
-export type LocaleMode = "auto" | "zh-CN" | "en" | 'ja' | 'zh-TW' | 'de' | 'frs' | 'ko';
+export type LocaleMode =
+  | "auto"
+  | "zh-CN"
+  | "zh-TW"
+  | "en"
+  | "ja"
+  | "de"
+  | "fr"
+  | "ko";
 
-export type ResolvedLocale = "zh-CN" | "en" | 'ja' | 'zh-TW' | 'de' | 'fr' | 'ko';
+export type ResolvedLocale =
+  | "zh-CN"
+  | "zh-TW"
+  | "en"
+  | "ja"
+  | "de"
+  | "fr"
+  | "ko";
 
 export type VerifyStatus = "pending" | "verified" | "failed";
 
