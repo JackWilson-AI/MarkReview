@@ -11,6 +11,7 @@ import {
   getTagLabel,
   getUiStrings,
   getVerifyStatusLabel,
+  isBuiltinTagLabel,
 } from "./i18n";
 import {
   ParsedAnnotation,
@@ -277,9 +278,7 @@ function renderAnnotationCardHtml(
     : "";
 
   const displayLabel =
-    ann.tag === "verify" ||
-    ann.label === preset.label ||
-    ann.label.toLowerCase() === preset.enLabel.toLowerCase()
+    ann.tag === "verify" || isBuiltinTagLabel(ann.tag, ann.label)
       ? getTagLabel(ann.tag, locale)
       : ann.label;
 

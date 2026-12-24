@@ -4,6 +4,9 @@ import {
   getUiStrings,
   getVerifyStatusLabel,
   getVerifyToolHint,
+  isBuiltinTagLabel,
+  isChineseLocale,
+  resolveLocale,
 } from "../i18n";
 import type {
   AnnotationTagId,
@@ -68,9 +71,7 @@ const pmReviewerTitleEl = document.getElementById("mr-pm-reviewer-title") as HTM
 const pmReviewerDescEl = document.getElementById("mr-pm-reviewer-desc") as HTMLElement;
 const exportCleanBtn = document.getElementById("mr-export-clean-btn") as HTMLButtonElement;
 const themeBtn = document.getElementById("mr-theme-btn") as HTMLButtonElement;
-const langSwitchEl = document.getElementById("mr-lang-switch") as HTMLElement;
-const langZhBtn = document.getElementById("mr-lang-zh") as HTMLButtonElement;
-const langEnBtn = document.getElementById("mr-lang-en") as HTMLButtonElement;
+const langSelect = document.getElementById("mr-lang-select") as HTMLSelectElement;
 const zoomOutBtn = document.getElementById("mr-zoom-out") as HTMLButtonElement;
 const zoomResetBtn = document.getElementById("mr-zoom-reset") as HTMLButtonElement;
 const zoomInBtn = document.getElementById("mr-zoom-in") as HTMLButtonElement;
@@ -83,8 +84,7 @@ const MAX_ZOOM_PCT = 180;
 
 let latestAnnotations: ParsedAnnotation[] = [];
 let latestTheme: PreviewTheme = "paper";
-let latestLocale: ResolvedLocale =
-  document.documentElement.lang === "en" ? "en" : "zh-CN";
+let latestLocale: ResolvedLocale = resolveLocale(document.documentElement.lang);
 let currentZoomPct = 100;
 let zoomSaveTimer: number | null = null;
 let zoomHudTimer: number | null = null;
@@ -177,7 +177,7 @@ function openInlineComposer(opts: ComposerOptions): void {
     if (selectedTag === "verify") {
       const tp = toolList.find((t) => t.id === nextTool);
       if (tp) {
-        const sep = locale === "en" ? ": " : "：";
+        const sep = isChineseLocale(locale) ? "：" : ": ";
         hintSpan.textContent = `🔬 ${tp.label}${sep}${getVerifyToolHint(tp, locale)}`;
       }
     }
@@ -494,9 +494,7 @@ function renderAnnotationDropdown(annotations: ParsedAnnotation[]): void {
     const snippet = ann.text.length > 48 ? ann.text.slice(0, 46) + "…" : ann.text;
 
     const displayLabel =
-      ann.tag === "verify" ||
-      ann.label === preset.label ||
-      ann.label.toLowerCase() === preset.enLabel.toLowerCase()
+      ann.tag === "verify" || isBuiltinTagLabel(ann.tag, ann.label)
         ? getTagLabel(ann.tag, latestLocale)
         : ann.label;
 
@@ -753,13 +751,10 @@ themeBtn.addEventListener("click", () => {
   const next: PreviewTheme = latestTheme === "paper" ? "vscode" : "paper";
   vscode.postMessage({ type: "setPreviewTheme", theme: next });
 });
-langZhBtn.addEventListener("click", () => {
-  if (latestLocale === "zh-CN") return;
-  vscode.postMessage({ type: "setLocale", locale: "zh-CN" });
-});
-langEnBtn.addEventListener("click", () => {
-  if (latestLocale === "en") return;
-  vscode.postMessage({ type: "setLocale", locale: "en" });
+langSelect.addEventListener("change", () => {
+  const next = langSelect.value as ResolvedLocale;
+  if (next === latestLocale) return;
+  vscode.postMessage({ type: "setLocale", locale: next });
 });
 
 function clampZoomPct(pct: number): number {
@@ -908,19 +903,13 @@ function applyThemeAndConfig(payload: DocumentRenderPayload): boolean {
   brandEl.title = ui.brandTitle;
   openLabelEl.textContent = ui.openBadgePrefix;
   badgeBtn.title = ui.openBadgeTitle;
-  langSwitchEl.title = ui.langSwitchTitle;
-  langZhBtn.title = ui.langZhTitle;
-  langEnBtn.title = ui.langEnTitle;
+  langSelect.title = ui.langSwitchTitle;
+  langSelect.value = latestLocale;
   zoomOutBtn.title = ui.zoomOutTitle;
   zoomOutBtn.setAttribute("aria-label", ui.zoomOutTitle);
   zoomResetBtn.title = ui.zoomResetTitle;
   zoomInBtn.title = ui.zoomInTitle;
   zoomInBtn.setAttribute("aria-label", ui.zoomInTitle);
-  const isZh = latestLocale === "zh-CN";
-  langZhBtn.classList.toggle("is-active", isZh);
-  langZhBtn.setAttribute("aria-pressed", String(isZh));
-  langEnBtn.classList.toggle("is-active", !isZh);
-  langEnBtn.setAttribute("aria-pressed", String(!isZh));
   syntaxSelect.title = ui.syntaxTitle;
   optSpanEl.textContent = ui.syntaxSpan;
   optBqEl.textContent = ui.syntaxBlockquote;

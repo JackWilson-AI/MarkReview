@@ -1,4 +1,6 @@
 import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
 import test from "node:test";
 import {
   buildAiHandoffPrompt,
@@ -9,6 +11,13 @@ import {
   formatAnnotation,
   stripAllAnnotations,
 } from "../dist/core/annotationCodec.mjs";
+import {
+  getTagLabel,
+  getUiStrings,
+  getVerifyStatusLabel,
+  resolveLocale,
+  SUPPORTED_LOCALES,
+} from "../dist/core/i18n.mjs";
 
 const SAMPLE_IEEE_MD = `## Section II: 系统模型与问题建模
 
@@ -277,4 +286,143 @@ test("bilingual English formatting, cross-language round-trip, and English AI Pr
   const reviewerPromptEn = buildAiReviewerPrompt(mixedDoc, "paper.md", "span", "en");
   assert.match(reviewerPromptEn.prompt, /rigorous top-venue peer reviewer/);
   assert.match(reviewerPromptEn.prompt, /Reviewer Critique:/);
+});
+
+test("cross-language round-trip compatibility across ja, zh-TW, de, fr, and ko", () => {
+  const locales = ["ja", "zh-TW", "de", "fr", "ko"];
+  const syntaxes = ["span", "blockquote", "criticmarkup"];
+  const samplesByLocale = {
+    ja: {
+      note: "注釈テスト：数式 $R_s$ と境界条件を確認する",
+      verify: "導出と不等式 $\\bar{W} \\ge \\bar{t}/2$ を検証する",
+    },
+    "zh-TW": {
+      note: "註釋測試：檢查符號 $R_s$ 與邊界條件",
+      verify: "驗證推導與不等式 $\\bar{W} \\ge \\bar{t}/2$",
+    },
+    de: {
+      note: "Prüfhinweis: Formel $R_s$, Übung, Größe & Maß prüfen",
+      verify: "Ungleichung $\\bar{W} \\ge \\bar{t}/2$ für Grenzfälle prüfen",
+    },
+    fr: {
+      note: "Note de revue : vérifier $R_s$, accentuation éèçà et cas limites",
+      verify: "Vérifier l'inégalité $\\bar{W} \\ge \\bar{t}/2$ sur les bornes",
+    },
+    ko: {
+      note: "주석 테스트: 수식 $R_s$ 및 경계 조건 확인",
+      verify: "부등식 $\\bar{W} \\ge \\bar{t}/2$ 및 수치 예시 검증",
+    },
+  };
+
+  for (const locale of locales) {
+    const sample = samplesByLocale[locale];
+    for (const syntax of syntaxes) {
+      const formattedNote = formatAnnotation("note", sample.note, syntax, { locale });
+      const parsedNote = extractAnnotations(`Paragraph.\n\n${formattedNote}\n`);
+      assert.equal(parsedNote.length, 1, `Failed note parse for ${locale}/${syntax}`);
+      assert.equal(parsedNote[0].tag, "note");
+      assert.equal(parsedNote[0].syntax, syntax);
+      assert.equal(parsedNote[0].text, sample.note);
+
+      // Second round-trip: re-format parsed result and re-extract
+      const reFormattedNote = formatAnnotation(
+        parsedNote[0].tag,
+        parsedNote[0].text,
+        parsedNote[0].syntax,
+        { locale },
+      );
+      const reParsedNote = extractAnnotations(`Paragraph.\n\n${reFormattedNote}\n`);
+      assert.equal(reParsedNote.length, 1);
+      assert.equal(reParsedNote[0].text, parsedNote[0].text);
+
+      const formattedVerify = formatAnnotation("verify", sample.verify, syntax, {
+        verifyTool: "SymPy+Z3",
+        verifyStatus: "pending",
+        locale,
+      });
+      const parsedVerify = extractAnnotations(`$$E=mc^2$$\n\n${formattedVerify}\n`);
+      assert.equal(parsedVerify.length, 1, `Failed verify parse for ${locale}/${syntax}`);
+      assert.equal(parsedVerify[0].tag, "verify");
+      assert.equal(parsedVerify[0].syntax, syntax);
+      assert.equal(parsedVerify[0].text, sample.verify);
+    }
+
+    const doc = [
+      "## Section",
+      "",
+      formatAnnotation("note", sample.note, "span", { locale }),
+      "",
+      formatAnnotation("verify", sample.verify, "blockquote", {
+        verifyTool: "Lean 4",
+        verifyStatus: "verified",
+        locale,
+      }),
+    ].join("\n");
+
+    const stripped = stripAllAnnotations(doc);
+    assert.doesNotMatch(stripped, /注釈テスト|註釋測試|Prüfhinweis|Note de revue|주석 테스트/);
+    assert.match(stripped, /## Section/);
+  }
+});
+
+test("resolveLocale, localized labels, AI prompts, and all 7 package.nls manifests are valid and consistent", () => {
+  // Explicit locale selection
+  for (const loc of SUPPORTED_LOCALES) {
+    assert.equal(resolveLocale(loc, "en-US"), loc);
+  }
+  // Auto detection from VS Code display language
+  assert.equal(resolveLocale("auto", "zh-cn"), "zh-CN");
+  assert.equal(resolveLocale("auto", "zh-tw"), "zh-TW");
+  assert.equal(resolveLocale("auto", "zh-HK"), "zh-TW");
+  assert.equal(resolveLocale("auto", "ja"), "ja");
+  assert.equal(resolveLocale("auto", "de-DE"), "de");
+  assert.equal(resolveLocale("auto", "fr-FR"), "fr");
+  assert.equal(resolveLocale("auto", "ko-KR"), "ko");
+  assert.equal(resolveLocale("auto", "es-ES"), "en");
+
+  // Non-zh-CN locales must receive English AI prompts (never Simplified Chinese fallback)
+  const sampleDoc = `## Section\n\n${formatAnnotation("fix", "Check proof", "span", { locale: "ja" })}\n`;
+  for (const loc of ["en", "zh-TW", "ja", "de", "fr", "ko"]) {
+    const { prompt } = buildAiHandoffPrompt(sampleDoc, "paper.md", false, loc);
+    assert.match(prompt, /Please review the following/);
+    assert.doesNotMatch(prompt, /请审阅文档/);
+  }
+
+  // Verify every locale defines zoom strings & non-empty labels/statuses, and verify statuses round-trip
+  for (const loc of SUPPORTED_LOCALES) {
+    const ui = getUiStrings(loc);
+    assert.ok(ui.zoomOutTitle.length > 0, `Missing zoomOutTitle for ${loc}`);
+    assert.ok(ui.zoomResetTitle.length > 0, `Missing zoomResetTitle for ${loc}`);
+    assert.ok(ui.zoomInTitle.length > 0, `Missing zoomInTitle for ${loc}`);
+    assert.ok(ui.statusBarVerifyExtra.includes("{count}"), `Missing {count} in statusBarVerifyExtra for ${loc}`);
+    assert.ok(getTagLabel("fix", loc).length > 0);
+    for (const status of ["pending", "verified", "failed"]) {
+      assert.ok(getVerifyStatusLabel(status, loc).length > 0);
+      const formatted = formatAnnotation("verify", "Check bound", "span", {
+        verifyTool: "Z3",
+        verifyStatus: status,
+        locale: loc,
+      });
+      const parsed = extractAnnotations(`$$x>0$$\n\n${formatted}\n`);
+      assert.equal(parsed.length, 1, `Verify status ${status} failed parse in ${loc}`);
+      assert.equal(parsed[0].verifyStatus, status, `Verify status mismatch for ${status} in ${loc}`);
+      assert.equal(parsed[0].resolved, status === "verified");
+    }
+  }
+
+  // Validate all package.nls*.json manifests against package.json and preserve MarkReview brand
+  const rootDir = path.resolve(path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, "$1")), "..");
+  const pkg = JSON.parse(fs.readFileSync(path.join(rootDir, "package.json"), "utf8"));
+  const refs = [...new Set([...JSON.stringify(pkg).matchAll(/%([a-zA-Z0-9_.-]+)%/g)].map((m) => m[1]))];
+  const nlsFiles = fs
+    .readdirSync(rootDir)
+    .filter((f) => /^package\.nls(\.[a-z-]+)?\.json$/.test(f));
+  assert.equal(nlsFiles.length, 7, `Expected 7 package.nls manifests, got ${nlsFiles.join(", ")}`);
+  for (const file of nlsFiles) {
+    const data = JSON.parse(fs.readFileSync(path.join(rootDir, file), "utf8"));
+    for (const key of refs) {
+      assert.ok(key in data, `Missing NLS key "${key}" in ${file}`);
+    }
+    assert.equal(data["cmd.openPreviewShort"], "MarkReview", `Brand name must remain MarkReview in ${file}`);
+  }
 });

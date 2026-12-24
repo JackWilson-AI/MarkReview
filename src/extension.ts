@@ -29,9 +29,7 @@ function updateStatusBar(): void {
   ).length;
   const verifyExtra =
     openVerifyCount > 0
-      ? locale === "en"
-        ? ` (incl. ${openVerifyCount} pending/failed verify)`
-        : `（含 ${openVerifyCount} 条公式待验/存疑）`
+      ? ui.statusBarVerifyExtra.replace("{count}", String(openVerifyCount))
       : "";
 
   statusBarItem.text =

@@ -150,12 +150,22 @@
           "enum": [
             "auto",
             "zh-CN",
-            "en"
+            "zh-TW",
+            "en",
+            "ja",
+            "de",
+            "fr",
+            "ko"
           ],
           "enumDescriptions": [
             "%cfg.locale.auto%",
             "%cfg.locale.zh%",
-            "%cfg.locale.en%"
+            "%cfg.locale.zhTw%",
+            "%cfg.locale.en%",
+            "%cfg.locale.ja%",
+            "%cfg.locale.de%",
+            "%cfg.locale.fr%",
+            "%cfg.locale.ko%"
           ],
           "default": "auto",
           "description": "%cfg.locale.desc%"
