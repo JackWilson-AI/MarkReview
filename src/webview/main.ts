@@ -71,12 +71,24 @@ const themeBtn = document.getElementById("mr-theme-btn") as HTMLButtonElement;
 const langSwitchEl = document.getElementById("mr-lang-switch") as HTMLElement;
 const langZhBtn = document.getElementById("mr-lang-zh") as HTMLButtonElement;
 const langEnBtn = document.getElementById("mr-lang-en") as HTMLButtonElement;
+const zoomOutBtn = document.getElementById("mr-zoom-out") as HTMLButtonElement;
+const zoomResetBtn = document.getElementById("mr-zoom-reset") as HTMLButtonElement;
+const zoomInBtn = document.getElementById("mr-zoom-in") as HTMLButtonElement;
+const zoomHudEl = document.getElementById("mr-zoom-hud") as HTMLElement;
 const footerHintEl = document.getElementById("mr-footer-hint") as HTMLElement;
+
+const BASE_FONT_SIZE = 15.5;
+const MIN_ZOOM_PCT = 70;
+const MAX_ZOOM_PCT = 180;
 
 let latestAnnotations: ParsedAnnotation[] = [];
 let latestTheme: PreviewTheme = "paper";
 let latestLocale: ResolvedLocale =
   document.documentElement.lang === "en" ? "en" : "zh-CN";
+let currentZoomPct = 100;
+let zoomSaveTimer: number | null = null;
+let zoomHudTimer: number | null = null;
+let lastWheelZoomAt = 0;
 let suppressScrollSyncUntil = 0;
 let scrollRaf = 0;
 
@@ -750,6 +762,114 @@ langEnBtn.addEventListener("click", () => {
   vscode.postMessage({ type: "setLocale", locale: "en" });
 });
 
+function clampZoomPct(pct: number): number {
+  return Math.min(MAX_ZOOM_PCT, Math.max(MIN_ZOOM_PCT, Math.round(pct)));
+}
+
+function zoomPctToFontSize(pct: number): number {
+  return Math.round(((BASE_FONT_SIZE * pct) / 100) * 10) / 10;
+}
+
+function fontSizeToZoomPct(fontSize: number): number {
+  if (!Number.isFinite(fontSize) || fontSize <= 0) return 100;
+  return clampZoomPct(Math.round((fontSize / BASE_FONT_SIZE) * 100));
+}
+
+function showZoomHud(pct: number): void {
+  zoomHudEl.textContent = `${pct}%`;
+  zoomHudEl.hidden = false;
+  requestAnimationFrame(() => zoomHudEl.classList.add("is-visible"));
+  if (zoomHudTimer !== null) {
+    window.clearTimeout(zoomHudTimer);
+  }
+  zoomHudTimer = window.setTimeout(() => {
+    zoomHudEl.classList.remove("is-visible");
+    zoomHudTimer = window.setTimeout(() => {
+      zoomHudEl.hidden = true;
+      zoomHudTimer = null;
+    }, 180);
+  }, 900);
+}
+
+function applyZoomVisual(pct: number): void {
+  currentZoomPct = clampZoomPct(pct);
+  const fontSize = zoomPctToFontSize(currentZoomPct);
+  document.documentElement.style.setProperty("--mr-font-size", `${fontSize}px`);
+  document.documentElement.style.setProperty(
+    "--mr-zoom",
+    String(Math.round((currentZoomPct / 100) * 100) / 100)
+  );
+  zoomResetBtn.textContent = `${currentZoomPct}%`;
+  zoomOutBtn.disabled = currentZoomPct <= MIN_ZOOM_PCT;
+  zoomInBtn.disabled = currentZoomPct >= MAX_ZOOM_PCT;
+}
+
+function setZoomInteractive(nextPct: number): void {
+  const clamped = clampZoomPct(nextPct);
+  applyZoomVisual(clamped);
+  showZoomHud(clamped);
+  if (zoomSaveTimer !== null) {
+    window.clearTimeout(zoomSaveTimer);
+  }
+  zoomSaveTimer = window.setTimeout(() => {
+    zoomSaveTimer = null;
+    vscode.postMessage({
+      type: "setFontSize",
+      fontSize: zoomPctToFontSize(currentZoomPct),
+    });
+  }, 350);
+}
+
+function stepZoom(direction: 1 | -1, step = 10): void {
+  const snapped =
+    direction > 0
+      ? Math.floor(currentZoomPct / step) * step + step
+      : Math.ceil(currentZoomPct / step) * step - step;
+  setZoomInteractive(snapped);
+}
+
+zoomOutBtn.addEventListener("click", () => stepZoom(-1, 10));
+zoomInBtn.addEventListener("click", () => stepZoom(1, 10));
+zoomResetBtn.addEventListener("click", () => setZoomInteractive(100));
+
+// Ctrl + mouse wheel (and macOS trackpad pinch-to-zoom) zooms preview only
+window.addEventListener(
+  "wheel",
+  (ev) => {
+    if (!(ev.ctrlKey || ev.metaKey)) return;
+    ev.preventDefault();
+    if (ev.deltaY === 0) return;
+    const now = Date.now();
+    const isFinePinch = Math.abs(ev.deltaY) < 40;
+    const minInterval = isFinePinch ? 45 : 30;
+    if (now - lastWheelZoomAt < minInterval) return;
+    lastWheelZoomAt = now;
+    const step = isFinePinch ? 5 : 10;
+    const dir: 1 | -1 = ev.deltaY < 0 ? 1 : -1;
+    setZoomInteractive(currentZoomPct + dir * step);
+  },
+  { passive: false }
+);
+
+// Ctrl + '+', '-', '0' shortcuts when focus is in the preview pane
+window.addEventListener("keydown", (ev) => {
+  if (!(ev.ctrlKey || ev.metaKey) || ev.altKey) return;
+  const target = ev.target as HTMLElement | null;
+  if (target && (target.tagName === "TEXTAREA" || target.tagName === "INPUT")) {
+    return;
+  }
+  if (ev.key === "=" || ev.key === "+") {
+    ev.preventDefault();
+    stepZoom(1, 10);
+  } else if (ev.key === "-") {
+    ev.preventDefault();
+    stepZoom(-1, 10);
+  } else if (ev.key === "0") {
+    ev.preventDefault();
+    setZoomInteractive(100);
+  }
+});
+
 // rAF-throttled scroll sync from webview -> source editor
 scrollRootEl.addEventListener(
   "scroll",
@@ -791,6 +911,11 @@ function applyThemeAndConfig(payload: DocumentRenderPayload): boolean {
   langSwitchEl.title = ui.langSwitchTitle;
   langZhBtn.title = ui.langZhTitle;
   langEnBtn.title = ui.langEnTitle;
+  zoomOutBtn.title = ui.zoomOutTitle;
+  zoomOutBtn.setAttribute("aria-label", ui.zoomOutTitle);
+  zoomResetBtn.title = ui.zoomResetTitle;
+  zoomInBtn.title = ui.zoomInTitle;
+  zoomInBtn.setAttribute("aria-label", ui.zoomInTitle);
   const isZh = latestLocale === "zh-CN";
   langZhBtn.classList.toggle("is-active", isZh);
   langZhBtn.setAttribute("aria-pressed", String(isZh));
@@ -816,10 +941,9 @@ function applyThemeAndConfig(payload: DocumentRenderPayload): boolean {
   footerHintEl.innerHTML = ui.footerHintHtml;
 
   syntaxSelect.value = payload.config.syntax;
-  document.documentElement.style.setProperty(
-    "--mr-font-size",
-    `${payload.config.fontSize}px`
-  );
+  if (zoomSaveTimer === null) {
+    applyZoomVisual(fontSizeToZoomPct(payload.config.fontSize));
+  }
   filenameEl.textContent = payload.fileName;
   filenameEl.title = `${payload.fileName} (${ui.renderMsLabel} ${payload.renderMs}ms)`;
 
