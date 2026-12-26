@@ -59,10 +59,21 @@ Best for: pure math lemmas, cryptographic/security properties, strict convergenc
 3. Run `lean <file.lean>` (or `lake env lean <file.lean>`).
 4. Run the static anti-cheat checker:
    ```bash
-   python scripts/check_lean_proof.py <file.lean>
+   python scripts/check_lean_proof.py --strict <file.lean>
    ```
-   Verify exit code `0` (zero `sorry`, zero `admit`, zero user-added `axiom`).
+   Verify exit code `0` (zero `sorry`, `admit`, custom `axiom`, `unsafe`, `Lean.ofReduceBool`/`Lean.trustCompiler`, and under `--strict`, zero `native_decide`, `@[implemented_by]`, or `@[extern]`).
 5. Explicitly cross-check that the Lean theorem statement matches the Markdown text without dropped constraints.
+
+### SymPy + Z3 Numerical Stability & Sensitivity Recipes
+
+When verifying engineering formulas, optimization bounds, or control/ML equations:
+
+1. **Symbolic Conditioning & Singularity Check (`SymPy`)**:
+   - Compute partial derivatives (`sp.diff(expr, x)`) and inspect denominators (`sp.denom(sp.together(expr))`) for near-zero cancellation or division-by-zero regimes omitted from the prose.
+   - Compare naive vs. numerically stabilized forms (e.g., $\log(1 + e^x)$ vs. `logaddexp`, or quadratic roots near $b^2 \gg 4ac$) across extreme scales ($10^{-12}$ to $10^{12}$).
+2. **Bounded SMT Sensitivity & Boundary Check (`Z3`)**:
+   - When an inequality holds strictly inside a region, test boundary tightness and perturbation sensitivity with `z3.Real` / `z3.Solver()` (e.g., check `s.add(x > 0, x < RealVal("1e-9"), Not(claim))` to surface floating-point or boundary counterexamples).
+   - Report the exact tested tolerance and domain in the MarkReview card (`SymPy+Z3`) without extrapolating beyond what the solver checked.
 
 ---
 

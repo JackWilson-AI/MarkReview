@@ -6,7 +6,9 @@ fails with a non-zero exit code if it detects:
   - `sorry`
   - `admit`
   - custom `axiom` declarations
-  - `native_decide` (optional warning/check via --strict)
+  - `unsafe` declarations
+  - `Lean.ofReduceBool` / `Lean.trustCompiler`
+  - under `--strict`: `native_decide`, `@[implemented_by ...]`, and `@[extern ...]`
 """
 
 from __future__ import annotations
@@ -84,9 +86,18 @@ def audit_lean_source(src: str, strict: bool = False) -> list[tuple[int, str, st
         ("sorry", re.compile(r"\bsorry\b")),
         ("admit", re.compile(r"\badmit\b")),
         ("custom axiom", re.compile(r"^\s*(?:private\s+|protected\s+)?axiom\b")),
+        (
+            "unsafe",
+            re.compile(r"^\s*(?:(?:private|protected|noncomputable|partial)\s+)*unsafe\b"),
+        ),
+        ("trustCompiler", re.compile(r"\bLean\.(?:ofReduceBool|trustCompiler)\b")),
     ]
     if strict:
-        patterns.append(("native_decide", re.compile(r"\bnative_decide\b")))
+        patterns.extend([
+            ("native_decide", re.compile(r"\bnative_decide\b")),
+            ("implemented_by", re.compile(r"@\[[^\]]*\bimplemented_by\b")),
+            ("extern", re.compile(r"@\[[^\]]*\bextern\b")),
+        ])
 
     for lineno, line in enumerate(cleaned.splitlines(), start=1):
         for label, pat in patterns:
@@ -97,13 +108,13 @@ def audit_lean_source(src: str, strict: bool = False) -> list[tuple[int, str, st
 
 def main() -> int:
     parser = argparse.ArgumentParser(
-        description="Verify that a Lean 4 proof file contains no sorry, admit, or custom axioms."
+        description="Verify that a Lean 4 proof file contains no sorry, admit, custom axioms, or unsafe constructs."
     )
     parser.add_argument("files", nargs="+", type=Path, help="Lean 4 (.lean) file(s) to audit")
     parser.add_argument(
         "--strict",
         action="store_true",
-        help="Also disallow `native_decide` (require kernel-checked proof terms only)",
+        help="Also disallow `native_decide`, `@[implemented_by]`, and `@[extern]`",
     )
     args = parser.parse_args()
 
