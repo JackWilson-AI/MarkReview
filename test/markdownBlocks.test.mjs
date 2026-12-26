@@ -118,3 +118,77 @@ test("incremental block hashes stay identical for untouched blocks and KaTeX cac
   assert.equal(changed, 1, "Only the 1 edited block should change its hash for zero-flicker patching");
   assert.ok(r2.renderMs < 150, `Expected fast cached re-render (<150ms), got ${r2.renderMs}ms`);
 });
+
+test("renderDocumentToBlocks renders all 5 GitHub-style callout blocks with inline math and preserves incremental hashes", () => {
+  const md = [
+    "> [!NOTE]",
+    "> Useful signal with inline math $x^2 + y^2 = r^2$.",
+    "",
+    "> [!TIP]",
+    "> Prefer small diffs.",
+    "",
+    "> [!IMPORTANT]",
+    "> Verify boundary conditions.",
+    "",
+    "> [!WARNING]",
+    "> Latency spikes under load.",
+    "",
+    "> [!CAUTION]",
+    "> Destructive action cannot be undone.",
+    "",
+    "> Plain blockquote without callout marker.",
+  ].join("\n");
+
+  const r1 = renderDocumentToBlocks(md);
+  assert.equal(r1.blocks.length, 6);
+
+  const kinds = ["note", "tip", "important", "warning", "caution"];
+  kinds.forEach((kind, idx) => {
+    const block = r1.blocks[idx];
+    assert.match(block.html, new RegExp(`mr-callout-${kind}`));
+    assert.match(block.html, new RegExp(`data-callout="${kind}"`));
+    assert.match(block.html, /mr-callout-title/);
+  });
+
+  assert.equal(r1.blocks[0].hasMath, true);
+  assert.match(r1.blocks[0].html, /Useful signal/);
+  assert.ok(!r1.blocks[0].html.includes("[!NOTE]"));
+  assert.ok(!r1.blocks[5].html.includes("mr-callout"));
+
+  // Editing only the [!WARNING] callout keeps every sibling callout hash identical
+  const mdEdited = md.replace("Latency spikes under load.", "Latency spikes above 95% CPU.");
+  const r2 = renderDocumentToBlocks(mdEdited);
+  const changedCount = r1.blocks.filter((b, idx) => b.hash !== r2.blocks[idx].hash).length;
+  assert.equal(changedCount, 1);
+});
+
+test("renderDocumentToBlocks resolves offline footnotes across annotation segments including KaTeX and ignores undefined refs", () => {
+  const md = [
+    "Theorem holds under bound[^bound] and assumption[^assump], ignoring literal slices x[^raw].",
+    "",
+    '<span style="color: #1a73e8; font-weight: bold;">[Note: check assumption 2]</span>',
+    "",
+    "See also repeated reference[^bound].",
+    "",
+    "[^bound]: Verified via $R_s \\le \\log_2(1 + \\mathrm{SNR})$.",
+    "[^assump]: Assumes stationary noise across slots.",
+  ].join("\n");
+
+  const res = renderDocumentToBlocks(md);
+  const firstPara = res.blocks[0];
+  const repeatPara = res.blocks[2];
+  const footnotesBlock = res.blocks[3];
+
+  assert.match(firstPara.html, /id="mr-fnref-bound"[\s\S]*href="#mr-fn-bound"[\s\S]*\[1\]/);
+  assert.match(firstPara.html, /id="mr-fnref-assump"[\s\S]*href="#mr-fn-assump"[\s\S]*\[2\]/);
+  assert.ok(firstPara.html.includes("x[^raw]"), "Undefined footnote marker must stay literal text");
+
+  assert.match(repeatPara.html, /id="mr-fnref-bound-2"[\s\S]*href="#mr-fn-bound"[\s\S]*\[1\]/);
+
+  assert.match(footnotesBlock.html, /class="mr-footnotes"/);
+  assert.match(footnotesBlock.html, /id="mr-fn-bound" value="1"/);
+  assert.match(footnotesBlock.html, /id="mr-fn-assump" value="2"/);
+  assert.match(footnotesBlock.html, /katex/);
+  assert.equal(footnotesBlock.hasMath, true);
+  assert.match(footnotesBlock.html, /href="#mr-fnref-bound"/);
+});

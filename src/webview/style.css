@@ -525,6 +525,113 @@ body {
   border-radius: 0 6px 6px 0;
 }
 
+/* GitHub-style Callout blocks (> [!NOTE], > [!TIP], > [!IMPORTANT], > [!WARNING], > [!CAUTION]) */
+.mr-block-body blockquote.mr-callout {
+  padding: 10px 14px;
+  border-left: 4px solid var(--mr-note-color);
+  background: var(--mr-note-bg);
+  border-radius: 0 8px 8px 0;
+}
+
+.mr-callout-title {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 0.92em;
+  font-weight: 700;
+  line-height: 1.4;
+  margin-bottom: 4px;
+}
+
+.mr-block-body blockquote.mr-callout-note {
+  border-left-color: var(--mr-note-color);
+  background: var(--mr-note-bg);
+}
+.mr-callout-note .mr-callout-title {
+  color: var(--mr-note-color);
+}
+
+.mr-block-body blockquote.mr-callout-tip {
+  border-left-color: var(--mr-approved-color);
+  background: var(--mr-approved-bg);
+}
+.mr-callout-tip .mr-callout-title {
+  color: var(--mr-approved-color);
+}
+
+.mr-block-body blockquote.mr-callout-important {
+  border-left-color: var(--mr-reviewer-color);
+  background: var(--mr-reviewer-bg);
+}
+.mr-callout-important .mr-callout-title {
+  color: var(--mr-reviewer-color);
+}
+
+.mr-block-body blockquote.mr-callout-warning {
+  border-left-color: var(--mr-verify-pending-color);
+  background: var(--mr-verify-pending-bg);
+}
+.mr-callout-warning .mr-callout-title {
+  color: var(--mr-verify-pending-color);
+}
+
+.mr-block-body blockquote.mr-callout-caution {
+  border-left-color: var(--mr-fix-color);
+  background: var(--mr-fix-bg);
+}
+.mr-callout-caution .mr-callout-title {
+  color: var(--mr-fix-color);
+}
+
+/* Footnotes */
+.mr-fn-ref a {
+  color: var(--mr-note-color);
+  text-decoration: none;
+  font-weight: 600;
+  padding: 0 1px;
+}
+
+.mr-fn-ref a:hover {
+  text-decoration: underline;
+}
+
+.mr-footnotes {
+  margin-top: 12px;
+  font-size: 0.9em;
+  color: var(--mr-muted);
+}
+
+.mr-fn-sep {
+  border: none;
+  border-top: 1px solid var(--mr-border);
+  margin: 0 0 10px;
+}
+
+.mr-fn-list {
+  margin: 0;
+  padding-left: 1.5em;
+}
+
+.mr-fn-item {
+  margin: 4px 0;
+  line-height: 1.55;
+}
+
+.mr-fn-body {
+  color: var(--mr-text);
+}
+
+.mr-fn-backref {
+  margin-left: 4px;
+  color: var(--mr-note-color);
+  text-decoration: none;
+  font-size: 0.9em;
+}
+
+.mr-fn-backref:hover {
+  text-decoration: underline;
+}
+
 .mr-block-body table {
   border-collapse: collapse;
   width: 100%;
