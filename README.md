@@ -24,10 +24,10 @@
 
 > **Double-click any rendered paragraph → Drop color-coded annotations or formal math checks → Atomic write-back to `.md` (`Ctrl+Z` undoable) → Hand off directly to Claude Code / Antigravity / Cursor / Codex.**
 
-> **🆕 What's New in v0.2.6 — 7-Language Localization + Preview Zoom Controls**:
-> - **7-Language UI & Manifest Localization (`v0.2.6`, thanks [@fiqryx](https://github.com/fiqryx)!)**: Full native support for **English, 简体中文, 繁體中文, 日本語, Deutsch, Français, and 한국어** across VS Code settings/commands, toolbar selector, annotation cards, and cross-language codec parsing.
-> - **Toolbar Zoom Pill (`− | 100% | +`) & `Ctrl + Mouse Wheel` (`v0.2.5`)**: Smooth vector font & KaTeX reflow scaling (`70%`–`180%`, zero blurry transforms or horizontal scrollbars) with a floating Zoom HUD badge, automatically persisted to `markreview.fontSize`.
-> - **Zero-Friction External AI Sync (`v0.2.4`) + 1-Row `MarkReview ▸` Context Submenu (`v0.2.2`)**: Auto-saves `.md` on annotate and before copying AI Prompts, with broad VS Code `>= 1.70.0` compatibility. ([Full Changelog](./CHANGELOG.md))
+> **🆕 What's New in v0.2.7 — Offline Callouts, Footnotes & Enhanced Lean 4 / SymPy+Z3 Verification**:
+> - **Offline GitHub Callouts & Footnotes (`v0.2.7`, thanks [@chiragjangiir](https://github.com/chiragjangiir)!)**: Native offline rendering for `> [!NOTE / TIP / IMPORTANT / WARNING / CAUTION]` (localized across all 7 UI languages with zero CDN calls) and cross-segment Markdown footnotes (`[^label]`) with KaTeX math, CJK-safe anchor IDs, and smooth in-preview jump & flash.
+> - **Stronger `markreview-verify` Skill (`v0.2.7`)**: Expanded Lean 4 static audit (`unsafe`, `Lean.ofReduceBool`/`trustCompiler`, plus `--strict` checks for `native_decide`, `@[implemented_by]`, `@[extern]`) and added SymPy + Z3 numerical stability & sensitivity recipes.
+> - **7-Language UI Localization (`v0.2.6`, thanks [@fiqryx](https://github.com/fiqryx)!) + Vector Preview Zoom (`v0.2.5`)**: Full native support for **English, 简体中文, 繁體中文, 日本語, Deutsch, Français, and 한국어**, toolbar `− | 100% | +` & `Ctrl + Mouse Wheel` zoom (`70%`–`180%`), auto-save AI sync, and VS Code `>= 1.70.0` compatibility. ([Full Changelog](./CHANGELOG.md))
 
 <div align="center">
   <img src="./media/demo.gif" alt="MarkReview v0.2.5 Full Feature Demo" width="96%" />
@@ -60,7 +60,7 @@ Anyone who writes, reviews, verifies, or co-authors Markdown documents in VS Cod
   3. **🟣 AI Reviewer Audit Prompt** — instructs your AI agent to audit the manuscript as a rigorous peer reviewer / staff architect and insert purple critique cards directly below weak sections.
 * **🔍 Vector Preview Zoom Controls (`− 100% +` & `Ctrl + Mouse Wheel`)**: Scale preview typography and KaTeX equations smoothly (`70%`–`180%`) via top-bar `− 100% +` buttons, `Ctrl + Mouse Wheel` (or macOS pinch-to-zoom), and `Ctrl + + / - / 0`, with a floating Zoom HUD badge and automatic persistence to `markreview.fontSize`—zero blur or horizontal scrollbars.
 * **🌐 7-Language Localization & Clean 1-Row Right-Click Submenu**: Automatically follows VS Code display language (`markreview.locale: "auto"`) across **English, 简体中文, 繁體中文, 日本語, Deutsch, Français, and 한국어**, with a compact toolbar language selector, 100% cross-language card interoperability, and a clutter-free 1-row **`MarkReview ▸`** editor context submenu.
-* **🚀 60fps Incremental Patching, Auto-Save & Offline KaTeX**: Only modified DOM blocks repaint (`< 8ms`), auto-saves `.md` before external AI handoffs (keeping `Ctrl+Z` undo intact), bundles all KaTeX CSS & 20 `.woff2` fonts (~472 KB), supports VS Code `>= 1.70.0`, and runs natively on **Remote-SSH** (`extensionKind: ["ui", "workspace"]`).
+* **🚀 60fps Incremental Patching, Offline Callouts/Footnotes & KaTeX**: Only modified DOM blocks repaint (`< 8ms`); renders GitHub-style Callout blocks (`> [!NOTE]`–`[!CAUTION]`, localized in 7 languages) and cross-segment KaTeX footnotes (`[^1]`) with smooth jump navigation; auto-saves `.md` before external AI handoffs (keeping `Ctrl+Z` undo intact); bundles all KaTeX CSS & 20 `.woff2` fonts (~510 KB), supports VS Code `>= 1.70.0`, and runs natively on **Remote-SSH** (`extensionKind: ["ui", "workspace"]`).
 * **🧹 One-Click Clean Export, 3 Syntaxes & Dual Themes**: Strip all annotations & verification cards into `*_clean.md` in one click; switch freely between colored HTML `<span>` (MPE & GitHub compatible), pure Markdown blockquotes (`> **[Tag]**: ...`), and CriticMarkup (`{>>...<<}`), plus **☀️ Paper / 🌙 Dark** themes.
 
 ---
@@ -119,8 +119,8 @@ Drop `skills/markreview-verify/` into your AI agent's skills directory to enable
 * Open any `.md` file and press **`Ctrl + Alt + R`** (`Cmd + Alt + R` on macOS).
 
 ### Option 2: Install Offline `.vsix` Package (Air-Gap / Intranet Ready)
-1. Download **`markreview-ai-0.2.6.vsix`** from [GitHub Releases](https://github.com/JackWilson-AI/MarkReview/releases).
-2. In VS Code Extensions view, click **`...` → `Install from VSIX...`** (or run `code --install-extension markreview-ai-0.2.6.vsix`).
+1. Download **`markreview-ai-0.2.7.vsix`** from [GitHub Releases](https://github.com/JackWilson-AI/MarkReview/releases).
+2. In VS Code Extensions view, click **`...` → `Install from VSIX...`** (or run `code --install-extension markreview-ai-0.2.7.vsix`).
 
 ### Option 3: Build & Test from Source
 ```bash

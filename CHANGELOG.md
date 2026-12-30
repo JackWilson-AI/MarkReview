@@ -2,6 +2,16 @@
 
 All notable changes to **MarkReview** are documented in this file.
 
+## [0.2.7] - 2026-12-30
+
+### Added
+- **Offline GitHub-Style Callout Blocks & Footnotes** (community contribution by [@chiragjangiir](https://github.com/chiragjangiir) in [#8](https://github.com/JackWilson-AI/MarkReview/pull/8), closing [#2](https://github.com/JackWilson-AI/MarkReview/issues/2)):
+  - Added 100% offline rendering for all 5 GitHub-style Callout alerts (`> [!NOTE]`, `> [!TIP]`, `> [!IMPORTANT]`, `> [!WARNING]`, `> [!CAUTION]`) with bundled inline SVG icons (zero external CDN calls), localized titles across all 7 UI languages, both `Paper` and `VS Code` themes, and intact incremental per-block hashing.
+  - Added full offline footnote parsing and rendering (`[^label]` inline references + top-level `[^label]:` definitions) across annotation segments with KaTeX inline math, collision-proof CJK/symbol anchor IDs, multi-line & multi-reference backrefs, smooth in-webview jump + highlight flash (without scroll-sync jitter), and protection against swallowing definitions inside lists or blockquotes.
+- **Enhanced `markreview-verify` Lean 4 Static Audit & SymPy+Z3 Stability Recipes** (community contribution by [@chiragjangiir](https://github.com/chiragjangiir) in [#7](https://github.com/JackWilson-AI/MarkReview/pull/7), closing [#4](https://github.com/JackWilson-AI/MarkReview/issues/4)):
+  - Expanded `skills/markreview-verify/scripts/check_lean_proof.py` (Python 3 stdlib only) to flag `unsafe` declarations and `Lean.ofReduceBool` / `Lean.trustCompiler` by default, plus `@[implemented_by ...]` and `@[extern ...]` alongside `native_decide` under `--strict`, backed by cross-platform unit tests (`test/checkLeanProof.test.mjs`).
+  - Documented SymPy + Z3 Numerical Stability & Boundary Sensitivity Recipes and `--strict` Lean 4 auditing in `skills/markreview-verify/SKILL.md`.
+
 ## [0.2.6] - 2026-12-24
 
 ### Added

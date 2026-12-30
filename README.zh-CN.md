@@ -24,10 +24,10 @@
 
 > **双击右侧渲染段落 → 原位弹出彩色批注 / 验算框 → `Ctrl+Enter` 精准写回左侧 `.md` 源码 → Claude Code / Antigravity / Cursor / Codex 调本地终端实测并回写验证证据。**
 
-> **🆕 v0.2.6 最新更新 — 7 国语言本地化 + 预览区矢量自由缩放**：
-> - **7 国语言原生支持（`v0.2.6`，感谢社区贡献者 [@fiqryx](https://github.com/fiqryx)）**：现已全面支持 **简体中文 / 繁體中文 / English / 日本語 / Deutsch / Français / 한국어**，涵盖 VS Code 设置/命令、预览顶栏语言切换、彩色标签与验算状态，且同一文档内 7 种语言批注 100% 跨语言互认解析。
-> - **预览区矢量缩放（`− | 100% | +` & `Ctrl + 滚轮`，`v0.2.5`）**：支持正文与 KaTeX 数学公式矢量无损重排缩放（`70%`–`180%`，无模糊、无横向滚动条），附带悬浮缩放比例 HUD 并自动记忆到 `markreview.fontSize`。
-> - **全链路协作体验**：清爽 1 行 `MarkReview ▸` 右键子菜单、批注/复制 Prompt 前自动落盘防冲突，兼容 VS Code `>= 1.70.0`。（[查看完整更新日志](./CHANGELOG.md)）
+> **🆕 v0.2.7 最新更新 — 离线 Callout 提示框、学术脚注 & 强化版 Lean 4 / SymPy+Z3 验算**：
+> - **100% 离线 GitHub 提示框与脚注（`v0.2.7`，感谢社区贡献者 [@chiragjangiir](https://github.com/chiragjangiir)）**：内置 SVG 离线渲染 `> [!NOTE / TIP / IMPORTANT / WARNING / CAUTION]` 提示框（自动随 7 国语言切换标题），支持跨批注段脚注（`[^label]`）、行内 KaTeX 公式、中文/符号防碰撞锚点及预览区平滑点击跳转高亮。
+> - **强化 `markreview-verify` 验算 Skill（`v0.2.7`）**：Lean 4 静态防作弊脚本新增 `unsafe`、`Lean.ofReduceBool`/`trustCompiler` 与 `--strict` 下的 `@[implemented_by]` / `@[extern]` 审计，并补充 SymPy + Z3 数值稳定性与边界敏感性检验配方。
+> - **7 国语言本地化（`v0.2.6`，感谢 [@fiqryx](https://github.com/fiqryx)）+ 矢量预览缩放（`v0.2.5`）**：原生支持 7 种界面语言、顶栏 `− | 100% | +` 与 `Ctrl + 滚轮` 缩放（`70%`–`180%`）、写批注自动落盘防冲突，兼容 VS Code `>= 1.70.0`。（[查看完整更新日志](./CHANGELOG.md)）
 
 <div align="center">
   <img src="./media/demo.gif" alt="MarkReview v0.2.5 全功能演示" width="96%" />
@@ -60,7 +60,7 @@
   3. **🟣 AI 审稿人通读 Prompt**：一键召唤 Claude Code / Antigravity / Cursor / Codex 扮演顶刊审稿人 / 资深架构师通读全文，直接在薄弱段落下方写入紫色审稿卡片。
 * **🔍 预览区矢量自由缩放（`− 100% +` & `Ctrl + 鼠标滚轮`）**：预览顶栏右上角一键点击 `−` / `+`（或点击百分比重置 `100%`），同时支持 **`Ctrl + 鼠标滚轮`**（macOS 触控板双指捏合）与 **`Ctrl + +/-/0`**，正文与 KaTeX 公式矢量同步重排无模糊（`70%`–`180%`），自动持久化到 `markreview.fontSize`。
 * **🌐 7 国语言原生支持 + 清爽 1 行右键子菜单**：默认跟随 VS Code 语言（`markreview.locale: "auto"`），支持 **简体中文 / 繁體中文 / English / 日本語 / Deutsch / Français / 한국어**，顶栏内置紧凑语言切换器，同一文档内跨语言批注卡片 100% 双向兼容，编辑器右键菜单收敛为 1 行 **`MarkReview ▸`** 子菜单不杂乱。
-* **🚀 60fps 块级增量渲染 + 自动保存 + 离线 KaTeX 缓存**：单段编辑仅局部重绘变动 DOM（`< 8ms`），写批注与复制 AI Prompt 前自动保存 `.md` 消除外部 Agent 冲突（保留 `Ctrl+Z` 撤回），内置全部 KaTeX CSS 与 20 份 `.woff2` 字体（约 472 KB），兼容 VS Code `>= 1.70.0`。
+* **🚀 60fps 块级增量渲染 + 离线 Callout/脚注 + KaTeX 缓存**：单段编辑仅局部重绘变动 DOM（`< 8ms`），原生离线支持 GitHub 风格 5 类提示框（7 语言自动本地化）与跨批注段 KaTeX 脚注平滑跳转；写批注与复制 AI Prompt 前自动保存 `.md` 消除外部 Agent 冲突（保留 `Ctrl+Z` 撤回），内置全部 KaTeX CSS 与 20 份 `.woff2` 字体（约 510 KB），兼容 VS Code `>= 1.70.0`。
 * **🌐 Remote-SSH 原生友好**：`extensionKind: ["ui", "workspace"]`，装在本地一次即可无缝服务所有远程开发机 / GPU 服务器上的 `.md` 文件。
 * **🧹 一键导出纯净稿 + 3 种源码语法 + 双主题切换**：一键剥离全部批注与验算卡片生成 `*_clean.md`；支持 **彩色 `span`（MPE / GitHub 兼容）**、**纯 Markdown 引用**、**CriticMarkup `{>><<}`** 三种写入语法，以及 **☀️ 论文白纸 / 🌙 跟随深色** 自由切换。
 
@@ -122,8 +122,8 @@
 
 ### 方式 2：安装 `.vsix` 离线包（支持断网/内网研究所）
 
-1. 从本仓库 [Releases](https://github.com/JackWilson-AI/MarkReview/releases) 下载最新版 `markreview-ai-0.2.6.vsix`（约 485 KB）；
-2. 在 VS Code 扩展面板点右上角 **`...` → 「从 VSIX 安装...」** 选中文件，或在终端运行 `code --install-extension markreview-ai-0.2.6.vsix`。
+1. 从本仓库 [Releases](https://github.com/JackWilson-AI/MarkReview/releases) 下载最新版 `markreview-ai-0.2.7.vsix`（约 510 KB）；
+2. 在 VS Code 扩展面板点右上角 **`...` → 「从 VSIX 安装...」** 选中文件，或在终端运行 `code --install-extension markreview-ai-0.2.7.vsix`。
 
 ### 方式 3：从源码本地构建
 
