@@ -191,4 +191,86 @@ test("renderDocumentToBlocks resolves offline footnotes across annotation segmen
   assert.match(footnotesBlock.html, /katex/);
   assert.equal(footnotesBlock.hasMath, true);
   assert.match(footnotesBlock.html, /href="#mr-fnref-bound"/);
+  assert.match(footnotesBlock.html, /href="#mr-fnref-bound-2"/);
+});
+
+test("callout titles localize across all 7 locales and invalidate block hash on locale switch", () => {
+  const md = [
+    "> [!NOTE]",
+    "> Localized body.",
+    "",
+    "> [!WARNING]",
+    "> Watch the threshold.",
+  ].join("\n");
+
+  const expected = [
+    ["zh-CN", "注意", "警告"],
+    ["zh-TW", "注意", "警告"],
+    ["en", "Note", "Warning"],
+    ["ja", "注記", "警告"],
+    ["de", "Hinweis", "Warnung"],
+    ["fr", "Remarque", "Avertissement"],
+    ["ko", "참고", "경고"],
+  ];
+
+  const hashes = new Set();
+  for (const [locale, noteTitle, warnTitle] of expected) {
+    const res = renderDocumentToBlocks(md, locale);
+    assert.match(res.blocks[0].html, new RegExp(`<span>${noteTitle}</span>`));
+    assert.match(res.blocks[1].html, new RegExp(`<span>${warnTitle}</span>`));
+    hashes.add(res.blocks[0].hash);
+  }
+  // Distinct translated titles produce distinct block hashes for incremental patching
+  assert.ok(hashes.size >= 5);
+});
+
+test("footnotes prevent CJK/punctuation slug collisions, preserve nested list/blockquote text, and omit dead backrefs", () => {
+  const md = [
+    "Mixed labels[^1中文], [^1英文], [^1], [^a.1], and [^a-1].",
+    "",
+    "- List ref[^1] and nested def:",
+    "- [^inlist]: Visible list text, not swallowed",
+    "",
+    "> [!NOTE]",
+    "> Callout ref[^1中文]",
+    ">",
+    "> [^inquote]: Visible blockquote text, not swallowed",
+    "",
+    "[^1中文]: Chinese label note",
+    "[^1英文]: English label note",
+    "[^1]: Numeric label note",
+    "[^a.1]: Dotted label note",
+    "[^a-1]: Dashed label note",
+    "[^unused]: Defined but never referenced",
+    "[^multi]: First line",
+    "    Second line",
+  ].join("\n");
+
+  const res = renderDocumentToBlocks(md, "zh-CN");
+  const allHtml = res.blocks.map((b) => b.html).join("\n");
+
+  // Every footnote definition gets a unique DOM id (no collision between [^1中文], [^1英文], [^1], [^a.1], [^a-1])
+  const liIds = [...allHtml.matchAll(/<li id="(mr-fn-[^"]+)"/g)].map((m) => m[1]);
+  assert.equal(liIds.length, 7);
+  assert.equal(new Set(liIds).size, 7, `Expected 7 unique footnote IDs, got: ${liIds.join(", ")}`);
+
+  // Every inline href="#mr-fn-..." target must exist in the rendered footnote list
+  const refTargets = [...allHtml.matchAll(/href="#(mr-fn-[^"]+)"/g)].map((m) => m[1]);
+  assert.ok(refTargets.length >= 7);
+  for (const target of refTargets) {
+    assert.ok(liIds.includes(target), `Missing target ${target} in footnote list`);
+  }
+
+  // Definitions inside lists or blockquotes stay visible and are never swallowed
+  assert.ok(allHtml.includes("Visible list text, not swallowed"));
+  assert.ok(allHtml.includes("Visible blockquote text, not swallowed"));
+
+  // Unreferenced footnotes do not render dead backref links
+  const unusedLi = allHtml.match(/<li id="mr-fn-unused"[\s\S]*?<\/li>/);
+  assert.ok(unusedLi, "Expected mr-fn-unused list item");
+  assert.ok(!unusedLi[0].includes("mr-fn-backref"), "Unreferenced footnote must omit dead backref");
+
+  // Multi-line footnote keeps single <br> between continuation lines
+  const multiLi = allHtml.match(/<li id="mr-fn-multi"[\s\S]*?<\/li>/);
+  assert.ok(multiLi && multiLi[0].includes("First line<br>Second line"));
 });

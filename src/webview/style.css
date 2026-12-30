@@ -533,6 +533,14 @@ body {
   border-radius: 0 8px 8px 0;
 }
 
+.mr-block-body blockquote.mr-callout > p:first-of-type {
+  margin-top: 2px;
+}
+
+.mr-block-body blockquote.mr-callout > p:last-child {
+  margin-bottom: 0;
+}
+
 .mr-callout-title {
   display: flex;
   align-items: center;
@@ -614,6 +622,8 @@ body {
 
 .mr-fn-item {
   margin: 4px 0;
+  padding: 1px 4px;
+  border-radius: 4px;
   line-height: 1.55;
 }
 

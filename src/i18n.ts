@@ -986,3 +986,87 @@ const UI_BY_LOCALE: Record<ResolvedLocale, UiStrings> = {
 export function getUiStrings(locale: ResolvedLocale): UiStrings {
   return UI_BY_LOCALE[locale] ?? EN_UI;
 }
+
+export type CalloutKind = "note" | "tip" | "important" | "warning" | "caution";
+
+const CALLOUT_TITLES_BY_LOCALE: Record<
+  ResolvedLocale,
+  Record<CalloutKind, string>
+> = {
+  "zh-CN": {
+    note: "注意",
+    tip: "提示",
+    important: "重要",
+    warning: "警告",
+    caution: "警示",
+  },
+  "zh-TW": {
+    note: "注意",
+    tip: "提示",
+    important: "重要",
+    warning: "警告",
+    caution: "警示",
+  },
+  en: {
+    note: "Note",
+    tip: "Tip",
+    important: "Important",
+    warning: "Warning",
+    caution: "Caution",
+  },
+  ja: {
+    note: "注記",
+    tip: "ヒント",
+    important: "重要",
+    warning: "警告",
+    caution: "注意",
+  },
+  de: {
+    note: "Hinweis",
+    tip: "Tipp",
+    important: "Wichtig",
+    warning: "Warnung",
+    caution: "Vorsicht",
+  },
+  fr: {
+    note: "Remarque",
+    tip: "Astuce",
+    important: "Important",
+    warning: "Avertissement",
+    caution: "Attention",
+  },
+  ko: {
+    note: "참고",
+    tip: "팁",
+    important: "중요",
+    warning: "경고",
+    caution: "주의",
+  },
+};
+
+export function getCalloutTitle(
+  kind: CalloutKind,
+  locale: ResolvedLocale
+): string {
+  const byLoc = CALLOUT_TITLES_BY_LOCALE[locale] ?? CALLOUT_TITLES_BY_LOCALE.en;
+  return byLoc[kind] ?? CALLOUT_TITLES_BY_LOCALE.en[kind];
+}
+
+export interface FootnoteStrings {
+  refTitle: string;
+  backrefTitle: string;
+}
+
+const FOOTNOTE_STRINGS_BY_LOCALE: Record<ResolvedLocale, FootnoteStrings> = {
+  "zh-CN": { refTitle: "脚注 {num}", backrefTitle: "返回正文引用" },
+  "zh-TW": { refTitle: "腳註 {num}", backrefTitle: "返回內文引用" },
+  en: { refTitle: "Footnote {num}", backrefTitle: "Back to reference" },
+  ja: { refTitle: "脚注 {num}", backrefTitle: "本文の参照へ戻る" },
+  de: { refTitle: "Fußnote {num}", backrefTitle: "Zurück zur Referenz" },
+  fr: { refTitle: "Note de bas de page {num}", backrefTitle: "Retour à la référence" },
+  ko: { refTitle: "각주 {num}", backrefTitle: "본문 참조로 돌아가기" },
+};
+
+export function getFootnoteStrings(locale: ResolvedLocale): FootnoteStrings {
+  return FOOTNOTE_STRINGS_BY_LOCALE[locale] ?? FOOTNOTE_STRINGS_BY_LOCALE.en;
+}

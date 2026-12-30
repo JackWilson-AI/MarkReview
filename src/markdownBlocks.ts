@@ -1,5 +1,6 @@
 import MarkdownIt from "markdown-it";
 import type StateBlock from "markdown-it/lib/rules_block/state_block.mjs";
+import type StateCore from "markdown-it/lib/rules_core/state_core.mjs";
 import type StateInline from "markdown-it/lib/rules_inline/state_inline.mjs";
 import type Token from "markdown-it/lib/token.mjs";
 import katex from "katex";
@@ -8,6 +9,9 @@ import {
   extractAnnotations,
 } from "./annotationCodec";
 import {
+  CalloutKind,
+  getCalloutTitle,
+  getFootnoteStrings,
   getTagLabel,
   getUiStrings,
   getVerifyStatusLabel,
@@ -229,54 +233,57 @@ function mathInlineRule(state: StateInline, silent: boolean): boolean {
   return false;
 }
 
-type CalloutKind = "note" | "tip" | "important" | "warning" | "caution";
-
-interface CalloutMeta {
-  title: string;
-  iconSvg: string;
-}
-
-const CALLOUT_META: Record<CalloutKind, CalloutMeta> = {
-  note: {
-    title: "Note",
-    iconSvg:
-      '<svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M0 8a8 8 0 1 1 16 0A8 8 0 0 1 0 8Zm8-6.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13ZM6.5 7.75A.75.75 0 0 1 7.25 7h1a.75.75 0 0 1 .75.75v2.75h.25a.75.75 0 0 1 0 1.5h-2a.75.75 0 0 1 0-1.5h.25v-2h-.25a.75.75 0 0 1-.75-.75ZM8 6a1 1 0 1 1 0-2 1 1 0 0 1 0 2Z"></path></svg>',
-  },
-  tip: {
-    title: "Tip",
-    iconSvg:
-      '<svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M8 1.5c-2.363 0-4 1.69-4 3.75 0 .984.424 1.625.984 2.304l.214.253c.223.264.47.556.673.848.284.411.537.896.621 1.49a.75.75 0 0 1-1.484.211c-.04-.282-.163-.547-.37-.847a8.456 8.456 0 0 0-.542-.68c-.084-.1-.173-.205-.268-.32C3.201 7.75 2.5 6.766 2.5 5.25 2.5 2.31 4.863 0 8 0s5.5 2.31 5.5 5.25c0 1.516-.701 2.5-1.328 3.259-.095.115-.184.22-.268.319-.207.245-.383.453-.541.681-.208.3-.33.565-.37.847a.751.751 0 0 1-1.485-.212c.084-.593.337-1.078.621-1.489.203-.292.45-.584.673-.848.075-.088.147-.173.213-.253.561-.679.985-1.32.985-2.304 0-2.06-1.637-3.75-4-3.75ZM5.75 12h4.5a.75.75 0 0 1 0 1.5h-4.5a.75.75 0 0 1 0-1.5ZM6 15.25a.75.75 0 0 1 .75-.75h2.5a.75.75 0 0 1 0 1.5h-2.5a.75.75 0 0 1-.75-.75Z"></path></svg>',
-  },
-  important: {
-    title: "Important",
-    iconSvg:
-      '<svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M0 1.75C0 .784.784 0 1.75 0h12.5C15.216 0 16 .784 16 1.75v9.5A1.75 1.75 0 0 1 14.25 13H8.06l-2.573 2.573A1.458 1.458 0 0 1 3 14.543V13H1.75A1.75 1.75 0 0 1 0 11.25Zm1.75-.25a.25.25 0 0 0-.25.25v9.5c0 .138.112.25.25.25h2a.75.75 0 0 1 .75.75v2.19l2.72-2.72a.749.749 0 0 1 .53-.22h6.5a.25.25 0 0 0 .25-.25v-9.5a.25.25 0 0 0-.25-.25Zm7 2.25v2.5a.75.75 0 0 1-1.5 0v-2.5a.75.75 0 0 1 1.5 0ZM9 9a1 1 0 1 1-2 0 1 1 0 0 1 2 0Z"></path></svg>',
-  },
-  warning: {
-    title: "Warning",
-    iconSvg:
-      '<svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M6.457 1.047c.659-1.234 2.427-1.234 3.086 0l6.082 11.378A1.75 1.75 0 0 1 14.082 15H1.918a1.75 1.75 0 0 1-1.543-2.575Zm1.763.707a.25.25 0 0 0-.44 0L1.698 13.132a.25.25 0 0 0 .22.368h12.164a.25.25 0 0 0 .22-.368Zm.53 3.996v2.5a.75.75 0 0 1-1.5 0v-2.5a.75.75 0 0 1 1.5 0ZM9 11a1 1 0 1 1-2 0 1 1 0 0 1 2 0Z"></path></svg>',
-  },
-  caution: {
-    title: "Caution",
-    iconSvg:
-      '<svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M4.47.22A.749.749 0 0 1 5 0h6c.199 0 .389.079.53.22l4.25 4.25c.141.14.22.331.22.53v6a.749.749 0 0 1-.22.53l-4.25 4.25A.749.749 0 0 1 11 16H5a.749.749 0 0 1-.53-.22L.22 11.53A.749.749 0 0 1 0 11V5c0-.199.079-.389.22-.53Zm.84 1.28L1.5 5.31v5.38l3.81 3.81h5.38l3.81-3.81V5.31L10.69 1.5ZM8 4a.75.75 0 0 1 .75.75v3.5a.75.75 0 0 1-1.5 0v-3.5A.75.75 0 0 1 8 4Zm0 8a1 1 0 1 1 0-2 1 1 0 0 1 0 2Z"></path></svg>',
-  },
+const CALLOUT_ICONS: Record<CalloutKind, string> = {
+  note: '<svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M0 8a8 8 0 1 1 16 0A8 8 0 0 1 0 8Zm8-6.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13ZM6.5 7.75A.75.75 0 0 1 7.25 7h1a.75.75 0 0 1 .75.75v2.75h.25a.75.75 0 0 1 0 1.5h-2a.75.75 0 0 1 0-1.5h.25v-2h-.25a.75.75 0 0 1-.75-.75ZM8 6a1 1 0 1 1 0-2 1 1 0 0 1 0 2Z"></path></svg>',
+  tip: '<svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M8 1.5c-2.363 0-4 1.69-4 3.75 0 .984.424 1.625.984 2.304l.214.253c.223.264.47.556.673.848.284.411.537.896.621 1.49a.75.75 0 0 1-1.484.211c-.04-.282-.163-.547-.37-.847a8.456 8.456 0 0 0-.542-.68c-.084-.1-.173-.205-.268-.32C3.201 7.75 2.5 6.766 2.5 5.25 2.5 2.31 4.863 0 8 0s5.5 2.31 5.5 5.25c0 1.516-.701 2.5-1.328 3.259-.095.115-.184.22-.268.319-.207.245-.383.453-.541.681-.208.3-.33.565-.37.847a.751.751 0 0 1-1.485-.212c.084-.593.337-1.078.621-1.489.203-.292.45-.584.673-.848.075-.088.147-.173.213-.253.561-.679.985-1.32.985-2.304 0-2.06-1.637-3.75-4-3.75ZM5.75 12h4.5a.75.75 0 0 1 0 1.5h-4.5a.75.75 0 0 1 0-1.5ZM6 15.25a.75.75 0 0 1 .75-.75h2.5a.75.75 0 0 1 0 1.5h-2.5a.75.75 0 0 1-.75-.75Z"></path></svg>',
+  important: '<svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M0 1.75C0 .784.784 0 1.75 0h12.5C15.216 0 16 .784 16 1.75v9.5A1.75 1.75 0 0 1 14.25 13H8.06l-2.573 2.573A1.458 1.458 0 0 1 3 14.543V13H1.75A1.75 1.75 0 0 1 0 11.25Zm1.75-.25a.25.25 0 0 0-.25.25v9.5c0 .138.112.25.25.25h2a.75.75 0 0 1 .75.75v2.19l2.72-2.72a.749.749 0 0 1 .53-.22h6.5a.25.25 0 0 0 .25-.25v-9.5a.25.25 0 0 0-.25-.25Zm7 2.25v2.5a.75.75 0 0 1-1.5 0v-2.5a.75.75 0 0 1 1.5 0ZM9 9a1 1 0 1 1-2 0 1 1 0 0 1 2 0Z"></path></svg>',
+  warning: '<svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M6.457 1.047c.659-1.234 2.427-1.234 3.086 0l6.082 11.378A1.75 1.75 0 0 1 14.082 15H1.918a1.75 1.75 0 0 1-1.543-2.575Zm1.763.707a.25.25 0 0 0-.44 0L1.698 13.132a.25.25 0 0 0 .22.368h12.164a.25.25 0 0 0 .22-.368Zm.53 3.996v2.5a.75.75 0 0 1-1.5 0v-2.5a.75.75 0 0 1 1.5 0ZM9 11a1 1 0 1 1-2 0 1 1 0 0 1 2 0Z"></path></svg>',
+  caution: '<svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M4.47.22A.749.749 0 0 1 5 0h6c.199 0 .389.079.53.22l4.25 4.25c.141.14.22.331.22.53v6a.749.749 0 0 1-.22.53l-4.25 4.25A.749.749 0 0 1 11 16H5a.749.749 0 0 1-.53-.22L.22 11.53A.749.749 0 0 1 0 11V5c0-.199.079-.389.22-.53Zm.84 1.28L1.5 5.31v5.38l3.81 3.81h5.38l3.81-3.81V5.31L10.69 1.5ZM8 4a.75.75 0 0 1 .75.75v3.5a.75.75 0 0 1-1.5 0v-3.5A.75.75 0 0 1 8 4Zm0 8a1 1 0 1 1 0-2 1 1 0 0 1 0 2Z"></path></svg>',
 };
 
 const CALLOUT_HEADER_RE = /^\[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\](?:[ \t]*(?:\r?\n|$))([\s\S]*)$/i;
-const FOOTNOTE_DEF_HEAD_RE = /^\[\^([^\s\]\^]+)\]:(?:[ \t]*(.*))?$/;
+const FOOTNOTE_DEF_HEAD_RE = /^ {0,3}\[\^([^\s\]\^]+)\]:(?:[ \t]*(.*))?$/;
+const PURE_ASCII_SLUG_RE = /^[A-Za-z0-9_-]+$/;
 
 interface FootnoteEnv {
   [key: string]: unknown;
+  locale?: ResolvedLocale;
+  inFootnote?: boolean;
   footnoteDefs?: Map<string, string>;
   footnoteNumbers?: Map<string, number>;
   footnoteRefCounts?: Map<string, number>;
+  footnoteSlugs?: Map<string, string>;
+  usedFootnoteSlugs?: Set<string>;
 }
 
-function sanitizeFootnoteSlug(label: string): string {
-  const cleaned = label.replace(/[^A-Za-z0-9_-]+/g, "-").replace(/^-+|-+$/g, "");
-  return cleaned || `fn-${fnv1aHash(label)}`;
+function getFootnoteSlug(label: string, env: FootnoteEnv): string {
+  if (!env.footnoteSlugs) env.footnoteSlugs = new Map<string, string>();
+  const cached = env.footnoteSlugs.get(label);
+  if (cached) return cached;
+
+  if (!env.usedFootnoteSlugs) env.usedFootnoteSlugs = new Set<string>();
+
+  let base: string;
+  if (PURE_ASCII_SLUG_RE.test(label)) {
+    base = label;
+  } else {
+    const prefix = label
+      .replace(/[^A-Za-z0-9_-]+/g, "-")
+      .replace(/^-+|-+$/g, "");
+    const hash = fnv1aHash(label);
+    base = prefix ? `${prefix}-${hash}` : `fn-${hash}`;
+  }
+
+  let candidate = base;
+  let suffix = 2;
+  while (env.usedFootnoteSlugs.has(candidate)) {
+    candidate = `${base}-${suffix}`;
+    suffix++;
+  }
+
+  env.usedFootnoteSlugs.add(candidate);
+  env.footnoteSlugs.set(label, candidate);
+  return candidate;
 }
 
 function parseFootnoteLines(
@@ -352,6 +359,9 @@ function footnoteDefBlockRule(
   endLine: number,
   silent: boolean
 ): boolean {
+  // Only treat top-level definitions as footnote blocks so definitions written
+  // inside lists or blockquotes are never swallowed and never create dead links.
+  if (state.level > 0) return false;
   if (state.sCount[startLine] - state.blkIndent >= 4) return false;
   const startPos = state.bMarks[startLine] + state.tShift[startLine];
   const maxPos = state.eMarks[startLine];
@@ -430,7 +440,7 @@ function footnoteRefInlineRule(state: StateInline, silent: boolean): boolean {
 
   const label = src.slice(start + 2, pos);
   const fnEnv = state.env as FootnoteEnv;
-  if (!fnEnv.footnoteDefs || !fnEnv.footnoteDefs.has(label)) {
+  if (fnEnv.inFootnote || !fnEnv.footnoteDefs || !fnEnv.footnoteDefs.has(label)) {
     return false;
   }
 
@@ -452,7 +462,7 @@ function footnoteRefInlineRule(state: StateInline, silent: boolean): boolean {
       label,
       num,
       refOccurrence,
-      safeId: sanitizeFootnoteSlug(label),
+      safeId: getFootnoteSlug(label, fnEnv),
     };
   }
 
@@ -460,8 +470,9 @@ function footnoteRefInlineRule(state: StateInline, silent: boolean): boolean {
   return true;
 }
 
-function githubCalloutsCoreRule(state: { tokens: Token[]; Token: new (type: string, tag: string, nesting: Token["nesting"]) => Token }): void {
+function githubCalloutsCoreRule(state: StateCore): void {
   const tokens = state.tokens;
+  const locale = (state.env as FootnoteEnv)?.locale ?? "en";
   let i = 0;
   while (i < tokens.length) {
     const openTok = tokens[i];
@@ -477,13 +488,14 @@ function githubCalloutsCoreRule(state: { tokens: Token[]; Token: new (type: stri
       if (match) {
         const kind = match[1].toLowerCase() as CalloutKind;
         const rest = match[2];
-        const meta = CALLOUT_META[kind];
+        const iconSvg = CALLOUT_ICONS[kind];
+        const localizedTitle = getCalloutTitle(kind, locale);
 
         openTok.attrJoin("class", `mr-callout mr-callout-${kind}`);
         openTok.attrSet("data-callout", kind);
 
         const titleToken = new state.Token("html_block", "", 0);
-        titleToken.content = `<div class="mr-callout-title">${meta.iconSvg}<span>${escapeHtml(meta.title)}</span></div>\n`;
+        titleToken.content = `<div class="mr-callout-title">${iconSvg}<span>${escapeHtml(localizedTitle)}</span></div>\n`;
 
         if (rest.trim().length > 0) {
           inlineTok.content = rest;
@@ -531,17 +543,26 @@ function createMarkdownRenderer(): MarkdownIt {
     const html = renderKatexCached(tokens[idx].content, true);
     return `<span class="mr-math-block">${html}</span>`;
   };
-  md.renderer.rules.footnote_ref = (tokens: Token[], idx: number) => {
+  md.renderer.rules.footnote_ref = (
+    tokens: Token[],
+    idx: number,
+    _options,
+    env: FootnoteEnv
+  ) => {
     const meta = tokens[idx].meta as {
       num: number;
       refOccurrence: number;
       safeId: string;
     };
+    const fnStrings = getFootnoteStrings(env?.locale ?? "en");
+    const refTitle = escapeHtml(
+      fnStrings.refTitle.replace("{num}", String(meta.num))
+    );
     const idAttr =
       meta.refOccurrence === 1
         ? ` id="mr-fnref-${meta.safeId}"`
         : ` id="mr-fnref-${meta.safeId}-${meta.refOccurrence}"`;
-    return `<sup class="mr-fn-ref"${idAttr}><a href="#mr-fn-${meta.safeId}" title="Footnote ${meta.num}">[${meta.num}]</a></sup>`;
+    return `<sup class="mr-fn-ref"${idAttr}><a href="#mr-fn-${meta.safeId}" title="${refTitle}">[${meta.num}]</a></sup>`;
   };
   md.renderer.rules.footnote_def = () => "";
 
@@ -621,23 +642,47 @@ function renderAnnotationCardHtml(
 
 function renderFootnoteSection(defTokens: Token[], env: FootnoteEnv): string {
   if (!env.footnoteNumbers) env.footnoteNumbers = new Map<string, number>();
+  const fnStrings = getFootnoteStrings(env.locale ?? "en");
+  const backrefTitle = escapeHtml(fnStrings.backrefTitle);
+  const inlineEnv: FootnoteEnv = { ...env, inFootnote: true };
   let nextFallback = env.footnoteNumbers.size;
   const itemsHtml = defTokens
     .map((tok) => {
       const { label, content } = tok.meta as { label: string; content: string };
-      const safeId = sanitizeFootnoteSlug(label);
+      const safeId = getFootnoteSlug(label, env);
       let num = env.footnoteNumbers?.get(label);
       if (num === undefined) {
         nextFallback++;
         num = nextFallback;
       }
-      const renderedBody = mdEngine
-        .renderInline(content.replace(/\n+/g, " "), env as Record<string, unknown>)
-        .trim();
+      const renderedBody = content
+        .split(/\n{2,}/)
+        .map((para) =>
+          mdEngine
+            .renderInline(para.replace(/\n/g, "  \n"), inlineEnv)
+            .replace(/<br>\r?\n/g, "<br>")
+            .trim()
+        )
+        .filter(Boolean)
+        .join("<br><br>");
+      const refCount = env.footnoteRefCounts?.get(label) ?? 0;
+      let backrefsHtml = "";
+      if (refCount > 0) {
+        const links: string[] = [];
+        for (let occ = 1; occ <= refCount; occ++) {
+          const targetId =
+            occ === 1 ? `mr-fnref-${safeId}` : `mr-fnref-${safeId}-${occ}`;
+          const suffix = occ === 1 ? "" : `<sup>${occ}</sup>`;
+          links.push(
+            `<a class="mr-fn-backref" href="#${targetId}" title="${backrefTitle}" aria-label="${backrefTitle}">&#8617;&#xFE0E;${suffix}</a>`
+          );
+        }
+        backrefsHtml = ` ${links.join(" ")}`;
+      }
       return (
         `<li id="mr-fn-${safeId}" value="${num}" class="mr-fn-item">` +
-        `<span class="mr-fn-body">${renderedBody}</span> ` +
-        `<a class="mr-fn-backref" href="#mr-fnref-${safeId}" title="Back to reference" aria-label="Back to reference">&#8617;&#xFE0E;</a>` +
+        `<span class="mr-fn-body">${renderedBody}</span>` +
+        `${backrefsHtml}` +
         `</li>`
       );
     })
@@ -812,9 +857,12 @@ export function renderDocumentToBlocks(
     collectFootnoteDefs(lines.slice(defCursor).join("\n"), footnoteDefs);
   }
   const sharedEnv: FootnoteEnv = {
+    locale,
     footnoteDefs,
     footnoteNumbers: new Map<string, number>(),
     footnoteRefCounts: new Map<string, number>(),
+    footnoteSlugs: new Map<string, string>(),
+    usedFootnoteSlugs: new Set<string>(),
   };
 
   const blocks: RenderedBlock[] = [];
