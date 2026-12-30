@@ -9,12 +9,37 @@ import { fileURLToPath } from "node:url";
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const SCRIPT = path.join(ROOT, "skills", "markreview-verify", "scripts", "check_lean_proof.py");
 
+function resolvePythonCommand() {
+  const candidates =
+    process.platform === "win32"
+      ? [
+          ["python", []],
+          ["py", ["-3"]],
+          ["python3", []],
+        ]
+      : [
+          ["python3", []],
+          ["python", []],
+        ];
+  for (const [cmd, prefix] of candidates) {
+    const probe = spawnSync(cmd, [...prefix, "--version"], { encoding: "utf8" });
+    if (probe.status === 0 && /Python 3\./i.test(`${probe.stdout}${probe.stderr}`)) {
+      return { cmd, prefix };
+    }
+  }
+  return { cmd: "python3", prefix: [] };
+}
+
+const PYTHON = resolvePythonCommand();
+
 function runAudit(source, extraArgs = []) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "markreview-lean-"));
   const file = path.join(dir, "TestProof.lean");
   fs.writeFileSync(file, source, "utf8");
   try {
-    return spawnSync("python3", [SCRIPT, ...extraArgs, file], { encoding: "utf8" });
+    return spawnSync(PYTHON.cmd, [...PYTHON.prefix, SCRIPT, ...extraArgs, file], {
+      encoding: "utf8",
+    });
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }
@@ -40,7 +65,9 @@ describe("check_lean_proof.py", () => {
       ["admit", "theorem t : True := by admit\n"],
       ["custom axiom", "axiom bogus : False\n"],
       ["unsafe", "unsafe def bad : Nat := 0\n"],
+      ["unsafe", "private noncomputable unsafe def bad2 : Nat := 0\n"],
       ["trustCompiler", "def x := Lean.ofReduceBool\n"],
+      ["trustCompiler", "def y := Lean.trustCompiler\n"],
     ];
     for (const [label, src] of cases) {
       const res = runAudit(src);
@@ -64,7 +91,9 @@ describe("check_lean_proof.py", () => {
   });
 
   it("runs cleanly with --help", () => {
-    const out = execFileSync("python3", [SCRIPT, "--help"], { encoding: "utf8" });
+    const out = execFileSync(PYTHON.cmd, [...PYTHON.prefix, SCRIPT, "--help"], {
+      encoding: "utf8",
+    });
     assert.match(out, /--strict/);
   });
 });

@@ -131,7 +131,10 @@ def main() -> int:
             for lineno, label, snippet in findings:
                 print(f"  L{lineno}: [{label}] {snippet}")
         else:
-            print(f"[PASS] {path}: zero sorry / admit / custom axiom detected.")
+            mode = "strict" if args.strict else "standard"
+            print(
+                f"[PASS] {path}: zero forbidden constructs detected ({mode} mode)."
+            )
 
     return 1 if total_issues > 0 else 0
 
