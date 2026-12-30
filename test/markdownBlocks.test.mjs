@@ -118,3 +118,159 @@ test("incremental block hashes stay identical for untouched blocks and KaTeX cac
   assert.equal(changed, 1, "Only the 1 edited block should change its hash for zero-flicker patching");
   assert.ok(r2.renderMs < 150, `Expected fast cached re-render (<150ms), got ${r2.renderMs}ms`);
 });
+
+test("renderDocumentToBlocks renders all 5 GitHub-style callout blocks with inline math and preserves incremental hashes", () => {
+  const md = [
+    "> [!NOTE]",
+    "> Useful signal with inline math $x^2 + y^2 = r^2$.",
+    "",
+    "> [!TIP]",
+    "> Prefer small diffs.",
+    "",
+    "> [!IMPORTANT]",
+    "> Verify boundary conditions.",
+    "",
+    "> [!WARNING]",
+    "> Latency spikes under load.",
+    "",
+    "> [!CAUTION]",
+    "> Destructive action cannot be undone.",
+    "",
+    "> Plain blockquote without callout marker.",
+  ].join("\n");
+
+  const r1 = renderDocumentToBlocks(md);
+  assert.equal(r1.blocks.length, 6);
+
+  const kinds = ["note", "tip", "important", "warning", "caution"];
+  kinds.forEach((kind, idx) => {
+    const block = r1.blocks[idx];
+    assert.match(block.html, new RegExp(`mr-callout-${kind}`));
+    assert.match(block.html, new RegExp(`data-callout="${kind}"`));
+    assert.match(block.html, /mr-callout-title/);
+  });
+
+  assert.equal(r1.blocks[0].hasMath, true);
+  assert.match(r1.blocks[0].html, /Useful signal/);
+  assert.ok(!r1.blocks[0].html.includes("[!NOTE]"));
+  assert.ok(!r1.blocks[5].html.includes("mr-callout"));
+
+  // Editing only the [!WARNING] callout keeps every sibling callout hash identical
+  const mdEdited = md.replace("Latency spikes under load.", "Latency spikes above 95% CPU.");
+  const r2 = renderDocumentToBlocks(mdEdited);
+  const changedCount = r1.blocks.filter((b, idx) => b.hash !== r2.blocks[idx].hash).length;
+  assert.equal(changedCount, 1);
+});
+
+test("renderDocumentToBlocks resolves offline footnotes across annotation segments including KaTeX and ignores undefined refs", () => {
+  const md = [
+    "Theorem holds under bound[^bound] and assumption[^assump], ignoring literal slices x[^raw].",
+    "",
+    '<span style="color: #1a73e8; font-weight: bold;">[Note: check assumption 2]</span>',
+    "",
+    "See also repeated reference[^bound].",
+    "",
+    "[^bound]: Verified via $R_s \\le \\log_2(1 + \\mathrm{SNR})$.",
+    "[^assump]: Assumes stationary noise across slots.",
+  ].join("\n");
+
+  const res = renderDocumentToBlocks(md);
+  const firstPara = res.blocks[0];
+  const repeatPara = res.blocks[2];
+  const footnotesBlock = res.blocks[3];
+
+  assert.match(firstPara.html, /id="mr-fnref-bound"[\s\S]*href="#mr-fn-bound"[\s\S]*\[1\]/);
+  assert.match(firstPara.html, /id="mr-fnref-assump"[\s\S]*href="#mr-fn-assump"[\s\S]*\[2\]/);
+  assert.ok(firstPara.html.includes("x[^raw]"), "Undefined footnote marker must stay literal text");
+
+  assert.match(repeatPara.html, /id="mr-fnref-bound-2"[\s\S]*href="#mr-fn-bound"[\s\S]*\[1\]/);
+
+  assert.match(footnotesBlock.html, /class="mr-footnotes"/);
+  assert.match(footnotesBlock.html, /id="mr-fn-bound" value="1"/);
+  assert.match(footnotesBlock.html, /id="mr-fn-assump" value="2"/);
+  assert.match(footnotesBlock.html, /katex/);
+  assert.equal(footnotesBlock.hasMath, true);
+  assert.match(footnotesBlock.html, /href="#mr-fnref-bound"/);
+  assert.match(footnotesBlock.html, /href="#mr-fnref-bound-2"/);
+});
+
+test("callout titles localize across all 7 locales and invalidate block hash on locale switch", () => {
+  const md = [
+    "> [!NOTE]",
+    "> Localized body.",
+    "",
+    "> [!WARNING]",
+    "> Watch the threshold.",
+  ].join("\n");
+
+  const expected = [
+    ["zh-CN", "注意", "警告"],
+    ["zh-TW", "注意", "警告"],
+    ["en", "Note", "Warning"],
+    ["ja", "注記", "警告"],
+    ["de", "Hinweis", "Warnung"],
+    ["fr", "Remarque", "Avertissement"],
+    ["ko", "참고", "경고"],
+  ];
+
+  const hashes = new Set();
+  for (const [locale, noteTitle, warnTitle] of expected) {
+    const res = renderDocumentToBlocks(md, locale);
+    assert.match(res.blocks[0].html, new RegExp(`<span>${noteTitle}</span>`));
+    assert.match(res.blocks[1].html, new RegExp(`<span>${warnTitle}</span>`));
+    hashes.add(res.blocks[0].hash);
+  }
+  // Distinct translated titles produce distinct block hashes for incremental patching
+  assert.ok(hashes.size >= 5);
+});
+
+test("footnotes prevent CJK/punctuation slug collisions, preserve nested list/blockquote text, and omit dead backrefs", () => {
+  const md = [
+    "Mixed labels[^1中文], [^1英文], [^1], [^a.1], and [^a-1].",
+    "",
+    "- List ref[^1] and nested def:",
+    "- [^inlist]: Visible list text, not swallowed",
+    "",
+    "> [!NOTE]",
+    "> Callout ref[^1中文]",
+    ">",
+    "> [^inquote]: Visible blockquote text, not swallowed",
+    "",
+    "[^1中文]: Chinese label note",
+    "[^1英文]: English label note",
+    "[^1]: Numeric label note",
+    "[^a.1]: Dotted label note",
+    "[^a-1]: Dashed label note",
+    "[^unused]: Defined but never referenced",
+    "[^multi]: First line",
+    "    Second line",
+  ].join("\n");
+
+  const res = renderDocumentToBlocks(md, "zh-CN");
+  const allHtml = res.blocks.map((b) => b.html).join("\n");
+
+  // Every footnote definition gets a unique DOM id (no collision between [^1中文], [^1英文], [^1], [^a.1], [^a-1])
+  const liIds = [...allHtml.matchAll(/<li id="(mr-fn-[^"]+)"/g)].map((m) => m[1]);
+  assert.equal(liIds.length, 7);
+  assert.equal(new Set(liIds).size, 7, `Expected 7 unique footnote IDs, got: ${liIds.join(", ")}`);
+
+  // Every inline href="#mr-fn-..." target must exist in the rendered footnote list
+  const refTargets = [...allHtml.matchAll(/href="#(mr-fn-[^"]+)"/g)].map((m) => m[1]);
+  assert.ok(refTargets.length >= 7);
+  for (const target of refTargets) {
+    assert.ok(liIds.includes(target), `Missing target ${target} in footnote list`);
+  }
+
+  // Definitions inside lists or blockquotes stay visible and are never swallowed
+  assert.ok(allHtml.includes("Visible list text, not swallowed"));
+  assert.ok(allHtml.includes("Visible blockquote text, not swallowed"));
+
+  // Unreferenced footnotes do not render dead backref links
+  const unusedLi = allHtml.match(/<li id="mr-fn-unused"[\s\S]*?<\/li>/);
+  assert.ok(unusedLi, "Expected mr-fn-unused list item");
+  assert.ok(!unusedLi[0].includes("mr-fn-backref"), "Unreferenced footnote must omit dead backref");
+
+  // Multi-line footnote keeps single <br> between continuation lines
+  const multiLi = allHtml.match(/<li id="mr-fn-multi"[\s\S]*?<\/li>/);
+  assert.ok(multiLi && multiLi[0].includes("First line<br>Second line"));
+});

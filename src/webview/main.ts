@@ -590,6 +590,25 @@ articleEl.addEventListener("click", (ev) => {
   const target = ev.target as HTMLElement | null;
   if (!target) return;
 
+  const fnLink = target.closest<HTMLAnchorElement>('a[href^="#mr-fn"]');
+  if (fnLink) {
+    const href = fnLink.getAttribute("href");
+    if (href && href.length > 1) {
+      const dest = document.getElementById(href.slice(1));
+      if (dest) {
+        ev.preventDefault();
+        suppressScrollSyncUntil = Date.now() + 450;
+        dest.scrollIntoView({ behavior: "smooth", block: "center" });
+        const flashEl =
+          dest.closest<HTMLElement>(".mr-fn-item, .mr-block") ?? dest;
+        flashEl.classList.remove("mr-flash");
+        void flashEl.offsetWidth;
+        flashEl.classList.add("mr-flash");
+      }
+    }
+    return;
+  }
+
   const verifyBtn = target.closest<HTMLButtonElement>(".mr-hover-verify");
   if (verifyBtn) {
     const blockEl = verifyBtn.closest<HTMLElement>(".mr-block");
